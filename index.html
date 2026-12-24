@@ -1,14 +1,14 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.2</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.3</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 </style>
-<canvas id=c></canvas><header><b>FLEX <i>RIDERS</i></b><span></span><output id=hud></output><button id=lang>EN</button><button id=tune>⚙</button><button id=retry>↻ R</button></header>
+<canvas id=c></canvas><header><b>FLEX <i>RIDERS</i></b><span></span><output id=hud></output><button id=turn>⇄</button><button id=lang>EN</button><button id=tune>⚙</button><button id=retry>↻ R</button></header>
 <aside id=msg></aside>
 <footer><button data-k=a>◀</button><button data-k=d>▶</button><span></span><button data-k=shift id=jump></button><button data-k=s id=stopper></button><button data-k=w class=gas id=gas></button></footer>
 <section hidden id=panel><label id=l1></label><input id=spring type=range min=60 max=260 value=96><label id=l2></label><input id=damp type=range min=3 max=24 value=7><label id=l3></label><input id=gravity type=range min=600 max=1800 value=1150><button id=ok>OK</button></section>
 <script>
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
-let en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
+let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
 function labels(){
  lang.textContent=en?'FI':'EN'
@@ -17,13 +17,19 @@ function labels(){
 lang.onclick=()=>{en=!en;labels()};labels()
 tune.onclick=ok.onclick=()=>panel.hidden=!panel.hidden
 function reset(){
- x=v=u=a=w=charge=lean=time=0;y=-70;state=''
- wheels=[-47,47].map(side=>({side,z:-24,s:0}))
+ dir=1;look=.34;x=v=u=a=w=charge=lean=time=0;y=-78;state=''
+ wheels=[-58,58].map(side=>({side,z:-32.1,s:0}))
  coins=new Set([290,540,820,1150,1440,1840,2120,2450,2770,3050,3440,3770])
 }
 reset();retry.onclick=reset
 const key=e=>({arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'})[e.key.toLowerCase()]||e.key.toLowerCase()
-onkeydown=e=>{if(key(e)=='r')reset();keys[key(e)]=1}
+function reverseBike(){
+ if(!state&&panel.hidden)dir=-dir
+}
+turn.onclick=reverseBike
+onkeydown=e=>{
+ if(e.code==='Space'||e.key===' '){e.preventDefault();if(!e.repeat)reverseBike();return}
+ if(key(e)=='r')reset();keys[key(e)]=1}
 onkeyup=e=>keys[key(e)]=0
 onblur=()=>Object.keys(keys).forEach(k=>keys[k]=0)
 for(const b of document.querySelectorAll('[data-k]')){
@@ -48,7 +54,7 @@ function limit(px,r){
 }
 function axle(side){return side*cos(a)-46*sin(a)}
 function hitHelmet(){
- const hx=lean*16+5,hy=-53+charge*12
+ const hx=lean*16+dir*11,hy=-60+charge*12
  return y+hx*sin(a)+hy*cos(a)>=limit(x+hx*cos(a)-hy*sin(a),16)
 }
 function step(){
@@ -56,9 +62,9 @@ function step(){
  const tilt=(keys.d||0)-(keys.a||0)
  lean+=(tilt-lean)*.06
  if(v||keys.w||keys.shift||tilt||time)time+=dt
- let force=+gravity.value,torque=tilt*32,contact=0,slope=0
+ let force=+gravity.value,torque=tilt*24,contact=0,slope=0
  for(const wheel of wheels){
-  const r=axle(wheel.side),p=x+r,floor=limit(p,22)
+  const r=axle(wheel.side),p=x+r,floor=limit(p,30)
   let gap=wheel.z-y-wheel.side*sin(a)-46*cos(a)
   let f=(13-charge*34-gap)*spring.value+(u+w*r-wheel.s)*damp.value
   if(gap>58)f-=600*(gap-58)
@@ -69,21 +75,23 @@ function step(){
    wheel.z=floor;wheel.s=min(wheel.s,0);contact++
    slope+=(ground(p+1)-ground(p-1))/2
   }
-  force-=f*.5;torque-=f*wheel.side*cos(a)/5400
+  force-=f*.5;torque-=f*wheel.side*cos(a)/8100
  }
  if(keys.shift)charge=min(1,charge+dt*2.7)
  else{if(contact)u-=charge*820;charge=0}
  if(contact){
-  v+=dt*((keys.w?680:0)+400*slope/contact)
+  v+=dt*((keys.w?dir*680:0)+400*slope/contact)
   v*=keys.s?.91:.991
-  torque-=keys.w?3:0
+  torque-=keys.w?dir*2.7:0
  }
- v=max(-180,min(v,590));x=max(-80,x+v*dt)
+ v=max(-590,min(v,590));x+=v*dt
+ if(x< -80){x=-80;v=max(0,v)}
+ look+=((dir>0?.34:.66)-look)*.035
  u+=force*dt;y+=u*dt
- w=max(-10,min(10,(w+torque*dt)*(contact?.953:.979)));a+=w*dt
+ w=max(-7.5,min(7.5,(w+torque*dt)*(contact?.949:.977)));a+=w*dt
  // Resolve again after translation and rotation, before drawing.
  for(const wheel of wheels){
-  const floor=limit(x+axle(wheel.side),22)
+  const floor=limit(x+axle(wheel.side),30)
   if(wheel.z>floor){wheel.z=floor;wheel.s=min(wheel.s,0)}
  }
  if(hitHelmet())state='crash'
@@ -114,33 +122,87 @@ function draw(){
    }
   }
  }
- g.save();g.translate(W*.3-x,H*.58-y*.68);g.lineCap='round'
+ g.save();g.translate(W*look-x,H*.58-y*.68);g.lineCap='round'
  let pts=[]
- for(let p=Math.floor(x-W*.32);p<x+W;p+=2)pts.push(p,ground(p))
+ for(let p=Math.floor(x-W*.7);p<x+W;p+=2)pts.push(p,ground(p))
  path(ink,0,...pts,x+W,H+500,x-W,H+500)
  path('#463858',23,...pts);path('#da775b',10,...pts);path('#ffe097',4,...pts)
  for(let p of coins){let h=ground(p)-82;dot(p,h,16,'#ffbf3133');dot(p,h,11,'#fff3a1');dot(p,h,8,'#ffad17');path('#fffacd',3,p,h-4,p,h+4)}
  path(ice,4,4000,0,4000,-140)
  for(let i=0;i<24;i++) {g.fillStyle=(i+Math.floor(i/6))%2?ink:ice;g.fillRect(4000+i%6*10,-140+Math.floor(i/6)*10,10,10)}
- for(let {side,z:wy} of wheels){
-  let p=x+axle(side)
-  dot(p,wy,22,ink);dot(p,wy,16,lime);dot(p,wy,14,'#293249')
-  for(let i=0;i<8;i++){let b=x/21+i*PI/4;path('#8995ae',1,p,wy,p+14*cos(b),wy+14*sin(b))}
-  let tx=x+side*.6*cos(a),ty=y+side*.6*sin(a)
-  path(ink,9,p,wy,tx,ty);path(ice,4,p,wy,tx,ty);dot(p,wy,5,'#ff693b')
+ // Draw each wheel at its contact position, then transform its hub into frame coordinates.
+ const orange='#ff5220',steel='#9db3c7',dark='#202736'
+ const hubs={}
+ g.lineJoin='round'
+ for(const {side,z:wy} of wheels){
+  const dx=axle(side),dy=wy-y
+  hubs[side*dir>0?'front':'rear']=[dir*(dx*cos(a)+dy*sin(a)),dy*cos(a)-dx*sin(a)]
+  g.save();g.translate(x+dx,wy);g.rotate(x/30)
+  dot(0,0,28,'#101521');dot(0,0,25,'#364152');dot(0,0,23,ink)
+  dot(0,0,21,orange);dot(0,0,19,'#374055')
+  for(let j=0;j<24;j++){
+   g.rotate(PI/12)
+   g.fillStyle='#111524';g.fillRect(-2.6,-29.8,5.2,4)
+   path(j%2?steel:'#65778c',.85,-4,0,0,-19)
+  }
+  dot(0,0,9,steel);dot(0,0,7,dark);dot(0,0,4,ice);g.restore()
  }
- g.translate(x,y);g.rotate(a)
- path(ink,12,-40,-4,-4,18,30,-5,24,-22,14,-22)
- path(lime,8,-49,-7,-13,1,29,-5);dot(-4,12,12,ink);dot(-4,12,6,'#697c90')
- let L=lean*16,B=charge*12
- path(ink,14,-16,-10+B,6,-3,-9,16)
- path('#ff573b',7,-16,-10+B,6,-3,-9,16)
- path(ink,21,-16,-13+B,L,-39+B);path(lime,15,-16,-13+B,L,-39+B)
- path(ink,9,L,-38+B,5+L,-22+B,22,-23)
- dot(L+5,-53+B,16,ink);dot(L+5,-55+B,13,ice);path(ink,7,L+4,-54+B,L+20,-56+B);path('#ff573b',4,L-6,-63+B,L+19,-65+B)
+ g.translate(x,y);g.rotate(a);g.scale(dir,1)
+ const {front:F,rear:R}=hubs
+ function tube(col,size,...p){path(ink,size+3,...p);path(col,size,...p)}
+ function plate(col,...p){path(col,0,...p);path(ink,2,...p,p[0],p[1])}
+ // Chain, swingarm, coil shock and inverted forks
+ path('#d2ba89',1,R[0],R[1]-8,-6,16,R[0],R[1]+8)
+ tube(steel,7,...R,-7,15)
+ tube(dark,6,-21,-1,R[0]*.52,(R[1]+15)*.5)
+ for(let j=1;j<8;j++){
+  const t=j/9,q=-21+(21+R[0]*.52)*t,h=-1+(1+(R[1]+15)*.5)*t
+  path(lime,2,q-4,h-2,q+4,h+1)
+ }
+ tube(steel,6,32,-24,...F)
+ tube('#ffb327',7,32,-24,32+(F[0]-32)*.57,-24+(F[1]+24)*.57)
+ tube(ice,5,...F,F[0]-6,F[1]-16)
+ for(const hub of [R,F]){dot(...hub,4,ink);dot(...hub,2,ice)}
+ tube(steel,5,-36,-3,-9,24,15,23,31,-10,-20,-3)
+ tube('#64758c',7,8,16,24,10,19,3,-49,-4)
+ tube(steel,8,-39,-4,-61,-11)
+ plate(dark,-12,1,16,-2,13,18,-6,21)
+ for(let j=0;j<4;j++)path(steel,1.6,4,3+j*3,15,2+j*3)
+ dot(-2,15,10,ink);dot(-2,15,7,steel);dot(-2,15,5,dark)
+ // Long motocross saddle, number boards, tank shrouds and fenders
+ plate(orange,-73,-17,-35,-13,-6,-6,-25,0,-48,-10)
+ plate(ice,-49,-8,-14,-6,-23,7,-38,4)
+ g.fillStyle=ink;g.font='italic 900 10px Arial';g.fillText('11',-38,1)
+ plate(orange,-19,-6,17,-16,34,-8,22,10,5,4)
+ path(ice,0,4,-7,30,-9,14,-3,25,-3,19,2)
+ tube(dark,5,-47,-12,-15,-7,11,-13)
+ plate(orange,30,1,53,-7,76,-4,82,0,55,-1,42,4)
+ plate(ice,29,-22,42,-22,46,-7,35,-4)
+ tube(steel,3,33,-17,24,-29,15,-29)
+ // Rider: knee and elbow bend while the foot and hand stay on the controls.
+ const L=lean*16*dir,B=charge*12,HX=L+11,HY=-60+B
+ tube(dark,13,-17+L*.45,-16+B,4,-6,-10,15)
+ path('#50618c',5,-20+L*.45,-15+B,1,-6)
+ tube(ice,7,-3,5,-10,17,-2,18)
+ path(orange,3,-7,9,-3,10)
+ tube(lime,17,-17+L*.45,-19+B,L,-43+B)
+ path(dark,6,-22+L*.45,-18+B,L-5,-43+B)
+ tube('#34435b',8,L,-41+B,5+L,-26+B*.6,21,-29)
+ path(lime,4,L,-41+B,5+L,-26+B*.6)
+ dot(21,-29,5,ink);dot(21,-30,3,orange)
+ g.translate(HX,HY)
+ dot(0,0,16,ink);dot(0,0,14,ice)
+ path(orange,0,-13,-3,-8,-11,2,-14,12,-7,0,-8,-5,2)
+ plate(ink,-6,-6,15,-7,14,4,3,5)
+ path('#60e5ed',0,2,-4,14,-5,12,1,5,2)
+ plate(lime,-4,-10,23,-12,17,-7,4,-6)
+ plate(ice,0,4,18,3,16,10,6,14,-3,10)
+ path(ink,2,8,7,14,6)
  g.restore()
+ turn.textContent=dir>0?'⇄ →':'← ⇄'
+ turn.title=tr('Vaihda suuntaa (välilyönti)','Turn around (Space)')
  hud.value='● '+(12-coins.size)+'/12   ·   '+time.toFixed(1)+' s'
- msg.textContent=state?(state=='win'?tr('Maali!','Finish!'):tr('Kaatuminen','Crash'))+'  ·  ↻ R':time?'':tr('Harjurata  /  ↑ kaasu   ↓ jarru   ← → nojaa   Shift lataa','Ridge run  /  ↑ gas   ↓ brake   ← → lean   Shift load')
+ msg.textContent=state?(state=='win'?tr('Maali!','Finish!'):tr('Kaatuminen','Crash'))+'  ·  ↻ R':time?'':tr('Harjurata  /  ↑ kaasu   ↓ jarru   ← → nojaa   Shift lataa   ·   välilyönti kääntää','Ridge run  /  ↑ gas   ↓ brake   ← → lean   Shift load   ·   Space turns')
 }
 let last=performance.now(),acc=0
 function frame(t){acc+=min(.08,(t-last)/1000);last=t;while(acc>=dt){step();acc-=dt}draw();requestAnimationFrame(frame)}
