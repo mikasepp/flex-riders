@@ -1,12 +1,27 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.3</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.5</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
-</style>
-<canvas id=c></canvas><header><b>FLEX <i>RIDERS</i></b><span></span><output id=hud></output><button id=turn>⇄</button><button id=lang>EN</button><button id=tune>⚙</button><button id=retry>↻ R</button></header>
+[hidden],.menu header,.menu footer,.menu aside{display:none!important}
+@media(pointer:fine){footer{display:none}}
+#lobby,#lobby *{touch-action:pan-y}
+#lobby{position:fixed;inset:0;overflow:auto;background:#070e20b5;backdrop-filter:blur(7px);padding:3vh 3vw}
+article{max-width:970px;margin:auto;background:#10182def;padding:clamp(12px,3vw,34px);border:1px solid #ffffff25;border-radius:22px;box-shadow:0 12px 50px #090e2655}
+nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+h2{font-style:italic;margin:5px 0}strong,small{color:#d8ff59}small{display:block;font-size:12px;margin:4px 0}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.grid button{background:#202d47;min-height:84px;text-align:left;overflow-wrap:anywhere}
+button{cursor:pointer}button:disabled{opacity:.55;cursor:default}
+button.sel,button:enabled:hover{border-color:#d6fa44;box-shadow:inset 0 0 0 1px #d6fa44}
+.worlds button div{padding:9px;border-radius:7px;margin-bottom:8px;font-size:18px;font-style:italic}
+p{color:#bfcee5;font-weight:500;line-height:1.55}
+@media(max-width:650px){.grid{grid-template-columns:repeat(2,1fr)}header b{display:none}header{gap:3px}#hud{font-size:10px}nav{gap:6px}}
+@media(max-height:500px){#lobby{padding:6px}article{padding:10px}.grid button{min-height:55px;padding:5px}nav{margin:4px 0}p{margin:5px 0}header b{display:none}}
+.preview{position:static;width:100%;max-height:120px;object-fit:contain}button{transition:background .15s}.grid button:enabled:hover{background:#324363}</style>
+<canvas id=c></canvas><header><b>FLEX <i>RIDERS</i></b><span></span><output id=hud></output><button id=home>☰</button><button id=turn>⇄</button><button id=lang>EN</button><button id=tune>⚙</button><button id=retry>↻ R</button></header>
 <aside id=msg></aside>
 <footer><button data-k=a>◀</button><button data-k=d>▶</button><span></span><button data-k=shift id=jump></button><button data-k=s id=stopper></button><button data-k=w class=gas id=gas></button></footer>
 <section hidden id=panel><label id=l1></label><input id=spring type=range min=60 max=260 value=96><label id=l2></label><input id=damp type=range min=3 max=24 value=7><label id=l3></label><input id=gravity type=range min=600 max=1800 value=1150><button id=ok>OK</button></section>
-<script>
+<main hidden id=lobby></main><script>
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
@@ -14,34 +29,169 @@ function labels(){
  lang.textContent=en?'FI':'EN'
  ;[jump,stopper,gas,l1,l2,l3].forEach((el,i)=>el.textContent=(en?['Load','Brake','Gas','Stiffness','Damping','Gravity']:['Lataa','Jarru','Kaasu','Jäykkyys','Vaimennus','Painovoima'])[i])
 }
-lang.onclick=()=>{en=!en;labels()};labels()
+labels()
 tune.onclick=ok.onclick=()=>panel.hidden=!panel.hidden
 function reset(){
  dir=1;look=.34;x=v=u=a=w=charge=lean=time=0;y=-78;state=''
- wheels=[-58,58].map(side=>({side,z:-32.1,s:0}))
- coins=new Set([290,540,820,1150,1440,1840,2120,2450,2770,3050,3440,3770])
+ wheels=[-bike[3],bike[3]].map(side=>({side,z:-32.1,s:0}))
+ coins=new Set(Array.from({length:total},(_,j)=>Math.round(250+j*(endX-480)/(total-1))));gear=false;reward=0
 }
-reset();retry.onclick=reset
+retry.onclick=reset
 const key=e=>({arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'})[e.key.toLowerCase()]||e.key.toLowerCase()
 function reverseBike(){
- if(!state&&panel.hidden)dir=-dir
+ if(!state&&panel.hidden&&!menuMode)dir=-dir
 }
 turn.onclick=reverseBike
 onkeydown=e=>{
+ if(e.key==='Escape'){pause();return}
+ if(menuMode){if(e.target.tagName==='BUTTON')return;if(e.key==='Enter'&&menuMode==='result'&&!e.repeat)start(practice?level:min(level+1,49),practice);return}
+ if(e.key.startsWith('Arrow'))e.preventDefault()
+
  if(e.code==='Space'||e.key===' '){e.preventDefault();if(!e.repeat)reverseBike();return}
  if(key(e)=='r')reset();keys[key(e)]=1}
 onkeyup=e=>keys[key(e)]=0
-onblur=()=>Object.keys(keys).forEach(k=>keys[k]=0)
+onblur=()=>{Object.keys(keys).forEach(k=>keys[k]=0);if(!menuMode&&!state)show('pause')}
 for(const b of document.querySelectorAll('[data-k]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1}
  b.onlostpointercapture=()=>keys[b.dataset.k]=0
 }
-function ground(p){
- let h=0
- for(const [center,width,height] of hills)if(Math.abs(p-center)<width)h-=height*(1+cos(PI*(p-center)/width))/2
- return h
+const worlds=[
+ ['Metsäharjut','Forest Hills','#444882','#fc968e','#ffde91','#925a7e','#53446a','#283453','#b4ed64','Harjut ja metsäpolut','Rolling woodland trails'],
+ ['Pölylaakso','Dust Valley','#4977ac','#ffb074','#ffda86','#d88050','#9f493b','#633142','#ffbf55','Hiekka hidastaa','Sand slows you down'],
+ ['Rautakortteli','Iron District','#132542','#41788d','#ffaa78','#476379','#314260','#1c243c','#42eef4','Turkoosit kuljettimet kiihdyttävät','Cyan belts accelerate you'],
+ ['Jäähuiput','Frozen Peaks','#19326e','#75bddc','#ededff','#95b8e3','#546da6','#233665','#ddfbff','Jäällä jarrutusmatka pitenee','Longer braking distances on ice'],
+ ['Tuliharjanne','Inferno Ridge','#250f3d','#ab3054','#ff7626','#762746','#501b3c','#28172e','#ff613a','Kuumat halkeamat ponnauttavat ilmaan','Hot vents launch you']
+]
+// Each course has an authored section sequence. Uppercase sections are longer climbs or descents.
+const tracks=[
+'Ensipolku|First trail|abaca','Tuplamäki|Double rise|abbcad','Puronpohja|Creek bed|acUcbD','Sahalaita|Sawtooth|adaedad','Hirvenloikka|Moose leap|abfcagb','Kallioselkä|Rock ridge|UadgbDac','Käpylaakso|Pine valley|cebbceda','Tukkijoki|Log river|dbdUeeDab','Kotkanpesä|Eagle nest|UUgdDfDcb','Karhunkierros|Bear loop|agUdbfDcegfa',
+'Dyynit|Dunes|bcbcbaga','Keidas|Oasis|DcaUfeag','Kuiva uoma|Dry wash|UgeDcfdb','Punainen sola|Red pass|dbfUfDceb','Käärmetie|Sidewinder|edgedgeab','Kaksoiskaari|Twin arches|bgcgUfgDa','Suolatasanko|Salt flats|DdefUgcadf','Kivivyöry|Rockslide|UdhDdfacgb','Kanjoni|Canyon|DDcfUgUbhg','Hiekkamyrsky|Sandstorm|fgUedhDgcbhfa',
+'Varikko|Depot|adbgeafdc','Lasturi|Loader|UdfgDcbhe','Valimo|Foundry|bbhcdedga','Rahtilinja|Freight line|DdhUafgbfe','Rullakko|Roll cage|eehgddcfba','Terässilta|Steel bridge|UUbhdgDDfa','Murskain|Crusher|dhdegfheba','Nosturi|Crane|UfbgDfhcdeh','Masuuni|Blast furnace|ehUhgDcfebg','Yövuoro|Night shift|UegdfhDbhcfgeha',
+'Ensilumi|First snow|acaUfgDdeh','Jääjärvi|Ice lake|DeagcUhbgd','Lumilipat|Cornices|UhbfDdehgc','Kuurapolku|Frost trail|bgdhcUegDfa','Sininen jää|Blue ice|edhebafgchd','Vyöry|Avalanche|UUhhDfDgcbe','Railo|Crevasse|cghDDfeUhaU','Jääputous|Icefall|UfgDhdgbhceg','Napatuuli|Polar wind|dgheUbgDhfhe','Valkoinen huippu|White summit|UgUfhdeDgbDhecgf',
+'Hiillos|Embers|abghefdchbg','Tuhkasade|Ashfall|gDedhcUfhbge','Kraatteri|Crater|DDhgcbUdefUh','Kuumat lähteet|Hot springs|dhfcghebhgfa','Magmavirta|Magma flow|UhhDgeghcdefg','Laavaputki|Lava tube|DhdghUefbghcf','Palava silta|Burning bridge|UefhbgDhdcegfh','Tulilinja|Fire line|fhUdhgeDfhgbce','Viimeinen nousu|Last ascent|UUghdebghDfDfhg','Painovoiman loppu|Gravity’s end|dhgUfhegbDhcUfgDheg']
+.map(s=>s.split('|'))
+const fleet=[
+ ['Rookie 50','#ff5220',0,58,1,1,1,1,1,1,'Tasapainoinen','Balanced'],
+ ['Hornet 85','#ffcb20',650,54,1.04,1.18,.88,.96,.96,.96,'Kevyt ja ketterä','Light and agile'],
+ ['Titan 125','#28caff',1200,63,1.29,.83,1.14,1.18,1.1,1.15,'Vakaa mäkikone','Stable hill climber'],
+ ['Phantom X','#d47aff',1800,57,1.1,1.06,.94,1,.81,1.02,'Pitkä jousto','Long travel'],
+ ['Apex R','#51f7a2',2600,60,1.32,1.04,.98,1.16,1.06,1.1,'Kilpamoottori','Race engine']]
+const parts=[['Moottori','Engine'],['Välitys','Gearing'],['Kevennys','Weight reduction'],['Etuhaarukka','Front fork'],['Takajousi','Rear spring'],['Vaimennus','Damping'],['Renkaat','Tires'],['Jarrut','Brakes'],['Ketteryys','Handling'],['Vauhtipyörä','Flywheel']]
+const saveKey='flex.career.05'
+let db={cash:0,bike:0,owned:{0:Array(10).fill(0)},records:{},last:0,en:false},disk=true
+try{Object.assign(db,JSON.parse(localStorage.getItem(saveKey)))}catch{disk=false}
+function save(){try{localStorage.setItem(saveKey,JSON.stringify(db))}catch{disk=false}}
+en=db.en;labels()
+let level=db.last,zone=0,browse=Math.floor(level/10),selected=db.bike,menuMode='map',road,endX,total,goal,gear,gearX,reward,bike,up,mass,palette,practice=false
+const word=item=>item[+en],record=i=>db.records[i]||{},cleared=i=>!!record(i).best
+function count(z){return tracks.slice(z*10,z*10+10).filter((_,j)=>cleared(z*10+j)).length}
+function openWorld(z){return !z||count(z-1)>=8}
+function available(i){return openWorld(Math.floor(i/10))&&(i%10===0||cleared(i-1))}
+function build(){
+ zone=Math.floor(level/10);palette=worlds[zone];bike=fleet[db.bike];up=db.owned[db.bike];mass=bike[6]-.014*up[2]
+ const sections={a:[480,60],b:[400,99],c:[425,-82],d:[255,52],e:[320,-64],f:[490,156],g:[340,106],h:[280,90],U:[425,127],D:[425,-127]}
+ road=Array(260).fill(0)
+ let base=0
+ for(const code of tracks[level][2]){
+  let [len,h]=sections[code],ramp=code==='U'||code==='D'
+  h*=.84+level*.004
+  for(let i=0;i<len;i++)road.push(base-h*(1-cos((ramp?1:2)*PI*i/len))/2)
+  if(ramp)base-=h
+ }
+ endX=road.length+260
+ while(road.length<=endX+2)road.push(base)
+ total=10+zone*2+(level%10===9?4:0)
+ goal=Math.ceil(endX/(385+level*1.6)+1.4)
+ gearX=Math.floor(endX*(.36+.07*(level%5)))
 }
-const hills=[[550,300,85],[1110,220,110],[1470,180,-62],[1840,260,150],[2180,110,40],[2450,125,62],[2770,180,110],[3100,160,-80],[3480,250,180]]
+function ground(p){
+ if(p<=0)return 0
+ if(p>=endX)return road[endX]
+ const i=Math.floor(p);return road[i]+(road[i+1]-road[i])*(p-i)
+}
+function special(p){return zone>0&&p>410&&p<endX-230&&(p+level*73)%1040<260+zone*26}
+function finish(){
+ state='win'
+ if(practice)return
+ const prev=record(level),all=coins.size===0,fast=time<=goal
+ reward=(total-coins.size)*10+(!prev.best?120:35)+(all&&!prev.all?80:0)+(fast&&!prev.fast?80:0)+(gear&&!prev.gear?100:0)
+ db.cash+=reward
+ db.records[level]={best:min(prev.best||Infinity,time),all:all||!!prev.all,fast:fast||!!prev.fast,gear:gear||!!prev.gear}
+ db.last=max(db.last,level<49&&available(level+1)?level+1:level)
+ save()
+}
+function stars(r){return (r.best?'★':'☆')+(r.all?'★':'☆')+(r.fast?'★':'☆')}
+const btn=(action,title,cls='',disabled=false)=>'<button class="'+cls+'" onclick="'+action+'" '+(disabled?'disabled':'')+'>'+title+'</button>'
+function show(mode){
+ menuMode=mode;Object.keys(keys).forEach(k=>keys[k]=0);panel.hidden=true
+ lobby.hidden=!mode;document.body.classList.toggle('menu',!!mode)
+ if(!mode){document.activeElement?.blur();return}
+ const wallet='● '+db.cash
+ let html='<nav><b>FLEX <i>RIDERS</i></b><small>0.5</small><span></span><strong>'+wallet+'</strong>'+btn('swap()',en?'FI':'EN')+'</nav>'
+ if(!disk)html+=tr('Tallennus ei käytössä','Storage unavailable')
+ const map=btn("show('map')",tr('Radat','Tracks')),garage=btn("show('garage')",tr('Autotalli','Garage'))
+ if(mode==='map'){
+  html+='<nav><h2>'+tr('Maailmat','Worlds')+'</h2><span></span>'+garage+'</nav><div class="grid worlds">'
+  worlds.forEach((p,j)=>html+=btn('browse='+j+';show(\'map\')','<div style="background:linear-gradient(130deg,'+p[2]+','+p[3]+')">'+(openWorld(j)?'0'+(j+1):'🔒')+'</div>'+word(p)+'<small>'+count(j)+' / 10</small>',j===browse?'sel':'',!openWorld(j)))
+  html+='</div><p>'+worlds[browse][9+Number(en)]+' · '+tr('Uusi maailma 8 läpäisyllä','Clear 8 to unlock next world')+'</p><div class="grid">'
+  for(let j=browse*10;j<browse*10+10;j++){
+   let r=record(j)
+   html+=btn('start('+j+')','<small>'+(j+1)+(j%10===9?' / MASTER':'')+'</small>'+word(tracks[j])+'<small>'+(available(j)?stars(r)+(r.gear?' ⚙':''):'🔒')+'</small>'+(r.best?r.best.toFixed(2)+' s':''),j===db.last?'sel':'',!available(j))
+  }
+  html+='</div><nav>'+btn('start('+db.last+')',tr('Aja','Ride')+'  →  '+word(tracks[db.last]),'gas')+btn('start('+browse*10+',true)',tr('Harjoittelu ⚙','Practice ⚙'))+'<span></span>'+fleet[db.bike][0]+'</nav><p>'+tr('↑ kaasu · ↓ jarru · ← → nojaa · Shift ponnistus · välilyönti käännä · Esc tauko','↑ throttle · ↓ brake · ← → lean · Shift jump · Space turn · Esc pause')+'</p>'
+ }else if(mode==='garage'){
+  const f=fleet[selected],levels=db.owned[selected]
+  html+='<nav><h2>'+tr('Autotalli','Garage')+'</h2><span></span>'+map+'</nav><div class="grid">'
+  fleet.forEach(([name,color,price],j)=>html+=btn('selected='+j+';show(\'garage\')','<div style="color:'+color+'"><canvas class="preview" width="360" height="236"></canvas></div>'+name+'<small>'+(j===db.bike?'✓':db.owned[j]?tr('Omistettu','Owned'):'● '+price)+'</small>',selected===j?'sel':''))
+  html+='</div><nav>'+f[10+Number(en)]+'<span></span>'+btn('choose()',levels?tr('Valitse','Equip'):tr('Osta','Buy')+' ● '+f[2],'gas',db.bike===selected||(!levels&&db.cash<f[2]))+'</nav>'
+  html+='<p>'+tr('Perusarvot · teho / ketteryys / massa / jarrut','Base ratings · power / agility / mass / brakes')+' · '+f.slice(4,8).map(n=>Math.round(n*100)).join(' / ')+'</p>'
+  if(levels){
+   html+='<div class="grid">'
+   parts.forEach((part,j)=>{const n=levels[j],price=50+n*40;html+=btn('upgrade('+j+')',word(part)+'<small>'+'▰'.repeat(n)+'▱'.repeat(5-n)+'</small>'+(n===5?'MAX':'+  ● '+price),'',n===5||db.cash<price)})
+   html+='</div>'
+  }
+  html+='<nav>'+btn('start('+db.last+')',tr('Aja','Ride')+' → '+word(tracks[db.last]),'gas')+'</nav>'
+ }else{
+  html+='<h2>'+word(tracks[level])+' · '+(mode==='pause'?tr('Tauko','Pause'):practice?tr('Harjoittelu','Practice'):tr('Maali','Finish')+' '+stars(record(level)))+'</h2><p>'+time.toFixed(2)+' / '+goal+' s　 ● '+(total-coins.size)+' / '+total+'　⚙ '+(+gear)+' / 1</p>'
+  if(mode==='result'&&!practice){
+   html+='<h2>+ ● '+reward+'</h2><p>'+tr('Ennätys','Best')+' '+record(level).best.toFixed(2)+' s · '+tr('Tähdet: maali, kaikki kolikot, tavoiteaika','Stars: finish, all coins, target time')+'</p>'
+   if(count(zone)>=8&&zone<4)html+='<p>✓ '+word(worlds[zone+1])+' '+tr('avoinna','unlocked')+'</p>'
+   if(level<49)html+=btn('start('+(level+1)+')',tr('Seuraava','Next')+' →','gas')
+  }
+  if(mode==='pause')html+=btn("show('')",tr('Jatka','Resume'),'gas')
+  html+=' '+btn('start(level,practice)',tr('Uudestaan','Retry'))+' '+map+' '+garage
+ }
+ lobby.innerHTML='<article>'+html+'</article>';lobby.scrollTop=0
+ if(mode==='garage')document.querySelectorAll('.preview').forEach((el,j)=>{
+  const ctx=el.getContext('2d'),wheelbase=fleet[j][3]
+  ctx.translate(180,116);ctx.scale(1.42,1.42);ctx.lineCap='round'
+  renderBike(ctx,j,0,0,0,1,[-wheelbase,wheelbase].map(side=>({side,z:46})),0,0)
+ })
+}
+function swap(){en=!en;db.en=en;save();labels();show(menuMode)}
+function choose(){
+ if(!db.owned[selected]){
+  if(db.cash<fleet[selected][2])return
+  db.cash-=fleet[selected][2];db.owned[selected]=Array(10).fill(0)
+ }
+ db.bike=selected;save();show('garage')
+}
+function upgrade(j){
+ const arr=db.owned[selected],price=50+40*arr[j]
+ if(arr[j]>=5||db.cash<price)return
+ db.cash-=price;arr[j]++;save();show('garage')
+}
+function start(i,p=false){
+ if(!available(i))return
+ level=i;browse=Math.floor(i/10);practice=p;tune.hidden=!p
+ build();reset();show('')
+}
+function pause(){
+ if(menuMode==='pause')show('')
+ else if(!menuMode)show('pause')
+}
+home.onclick=pause;lang.onclick=swap
+build();reset();show('map')
 // Find the highest terrain contact under the whole circle, including the track stripe.
 function limit(px,r){
  let lo=-r,hi=r
@@ -58,37 +208,44 @@ function hitHelmet(){
  return y+hx*sin(a)+hy*cos(a)>=limit(x+hx*cos(a)-hy*sin(a),16)
 }
 function step(){
- if(state||!panel.hidden)return
+ if(menuMode||state||!panel.hidden)return
  const tilt=(keys.d||0)-(keys.a||0)
  lean+=(tilt-lean)*.06
  if(v||keys.w||keys.shift||tilt||time)time+=dt
- let force=+gravity.value,torque=tilt*24,contact=0,slope=0
+ const grav=practice?+gravity.value:1150
+ const patch=special(x),grip=bike[9]+.023*up[6]
+ let force=grav,torque=tilt*24*bike[5]*(1+.032*up[8])/mass,contact=0,slope=0
  for(const wheel of wheels){
   const r=axle(wheel.side),p=x+r,floor=limit(p,30)
   let gap=wheel.z-y-wheel.side*sin(a)-46*cos(a)
-  let f=(13-charge*34-gap)*spring.value+(u+w*r-wheel.s)*damp.value
-  if(gap>58)f-=600*(gap-58)
+  const travel=up[wheel.side*dir>0?3:4]
+  let f=(13-charge*(34+travel)-gap)*(practice?+spring.value:96)*bike[8]/(1+.025*travel)+(u+w*r-wheel.s)*(practice?+damp.value:7)*(1+.05*up[5])
+  if(gap>58+travel*2)f-=600*(gap-58-travel*2)
   if(gap< -31)f+=700*(-31-gap)
-  wheel.s+=(+gravity.value+f*3)*dt
+  wheel.s+=(grav+f*3)*dt
   wheel.z+=wheel.s*dt
   if(wheel.z>=floor){
    wheel.z=floor;wheel.s=min(wheel.s,0);contact++
    slope+=(ground(p+1)-ground(p-1))/2
   }
-  force-=f*.5;torque-=f*wheel.side*cos(a)/8100
+  force-=f*.5;torque-=f*wheel.side*cos(a)/(8100*mass)
  }
  if(keys.shift)charge=min(1,charge+dt*2.7)
- else{if(contact)u-=charge*820;charge=0}
+ else{if(contact)u-=charge*820*(1+.018*up[4])/Math.sqrt(mass);charge=0}
  if(contact){
-  v+=dt*((keys.w?dir*680:0)+400*slope/contact)
-  v*=keys.s?.91:.991
+  const power=680*bike[4]*(1+.039*up[0]+.028*up[1]*max(0,1-Math.abs(v)/620))/mass
+  v+=dt*((keys.w?dir*power*(patch&&zone===3?.67:1)*Math.sqrt(grip):0)+400*slope/contact/grip)
+  if(patch&&zone===1)v*=1-.006/grip
+  if(patch&&zone===2)v+=dir*dt*390
+  if(patch&&zone===4&&u> -50)u-=dt*2150
+  v*=keys.s?1-.09*bike[7]*(1+up[7]*.07)*grip*(patch&&zone===3?.27:1):patch&&zone===3?.998:.991
   torque-=keys.w?dir*2.7:0
  }
- v=max(-590,min(v,590));x+=v*dt
+ const cap=590*Math.sqrt(bike[4])+up[0]*12;v=max(-cap,min(v,cap));x+=v*dt
  if(x< -80){x=-80;v=max(0,v)}
  look+=((dir>0?.34:.66)-look)*.035
  u+=force*dt;y+=u*dt
- w=max(-7.5,min(7.5,(w+torque*dt)*(contact?.949:.977)));a+=w*dt
+ w=max(-7.5,min(7.5,(w+torque*dt)*(contact?.949:.977+.0013*up[9])));a+=w*dt
  // Resolve again after translation and rotation, before drawing.
  for(const wheel of wheels){
   const floor=limit(x+axle(wheel.side),30)
@@ -96,7 +253,8 @@ function step(){
  }
  if(hitHelmet())state='crash'
  for(const p of coins)if(Math.hypot(x-p,y-ground(p)+82)<74)coins.delete(p)
- if(x>=4000&&!state)state='win'
+ if(Math.hypot(x-gearX,y-ground(gearX)+211)<68)gear=true
+ if(x>=endX&&!state)finish()
 }
 function dot(X,Y,r,color){g.fillStyle=color;g.beginPath();g.arc(X,Y,r,0,7);g.fill()}
 function path(color,width,...pts){
@@ -104,38 +262,19 @@ function path(color,width,...pts){
  if(width){g.strokeStyle=color;g.lineWidth=width;g.stroke()}else{g.fillStyle=color;g.fill()}
 }
 const ink='#10182d',lime='#d6fa44',ice='#eefaff'
-function draw(){
- let W=innerWidth,H=innerHeight,D=min(devicePixelRatio,2),z=min(H/490,W/740)
- if(c.width!=Math.round(W*D)||c.height!=Math.round(H*D)){c.width=Math.round(W*D);c.height=Math.round(H*D);c.style.width=W+'px';c.style.height=H+'px'}
- g.setTransform(D,0,0,D,0,0)
- let sky=g.createLinearGradient(0,0,0,H*.75);sky.addColorStop(0,'#444882');sky.addColorStop(.58,'#fc968e');sky.addColorStop(1,'#ffde91');g.fillStyle=sky;g.fillRect(0,0,W,H)
- for(let r of [0.18,.14,.105])dot(W*.74,H*.34,H*r,r>.11?'#ffebae22':'#fff2c0')
- g.scale(z,z);W/=z;H/=z
- for(let j=1;j<=3;j++){
-  let col=['','#925a7e','#53446a','#283453'][j]
-  for(let n=Math.floor(x*j*.12/50)-7;n<(W+x*j*.12)/50+5;n++){
-   let p=n*50-x*j*.12,h=H*(.37+j*.105)+sin(n*.66+j)*32
-   if(j<3)path(col,0,p-210,H,p-100,h+60,p,h-52*cos(n*4),p+180,H)
-   else for(let t=0;t<3;t++){
-    let q=p+t*17,k=h+27*sin(n*13+t*3)
-    path(col,0,q-18,H,q-10,k+45,q-23,k+49,q-9,k+22,q-15,k+27,q,k-21,q+16,k+27,q+10,k+23,q+24,k+50,q+14,k+45,q+20,H)
-   }
-  }
- }
- g.save();g.translate(W*look-x,H*.58-y*.68);g.lineCap='round'
- let pts=[]
- for(let p=Math.floor(x-W*.7);p<x+W;p+=2)pts.push(p,ground(p))
- path(ink,0,...pts,x+W,H+500,x-W,H+500)
- path('#463858',23,...pts);path('#da775b',10,...pts);path('#ffe097',4,...pts)
- for(let p of coins){let h=ground(p)-82;dot(p,h,16,'#ffbf3133');dot(p,h,11,'#fff3a1');dot(p,h,8,'#ffad17');path('#fffacd',3,p,h-4,p,h+4)}
- path(ice,4,4000,0,4000,-140)
- for(let i=0;i<24;i++) {g.fillStyle=(i+Math.floor(i/6))%2?ink:ice;g.fillRect(4000+i%6*10,-140+Math.floor(i/6)*10,10,10)}
+function renderBike(g,id,x,y,a,dir,wheels,lean,charge){
+ const bike=fleet[id]
+ function dot(X,Y,r,color){g.fillStyle=color;g.beginPath();g.arc(X,Y,r,0,7);g.fill()}
+function path(color,width,...pts){
+ g.beginPath();for(let i=0;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1])
+ if(width){g.strokeStyle=color;g.lineWidth=width;g.stroke()}else{g.fillStyle=color;g.fill()}
+}
  // Draw each wheel at its contact position, then transform its hub into frame coordinates.
- const orange='#ff5220',steel='#9db3c7',dark='#202736'
+ const orange=bike[1],steel='#9db3c7',dark='#202736'
  const hubs={}
  g.lineJoin='round'
  for(const {side,z:wy} of wheels){
-  const dx=axle(side),dy=wy-y
+  const dx=side*cos(a)-46*sin(a),dy=wy-y
   hubs[side*dir>0?'front':'rear']=[dir*(dx*cos(a)+dy*sin(a)),dy*cos(a)-dx*sin(a)]
   g.save();g.translate(x+dx,wy);g.rotate(x/30)
   dot(0,0,28,'#101521');dot(0,0,25,'#364152');dot(0,0,23,ink)
@@ -172,7 +311,7 @@ function draw(){
  // Long motocross saddle, number boards, tank shrouds and fenders
  plate(orange,-73,-17,-35,-13,-6,-6,-25,0,-48,-10)
  plate(ice,-49,-8,-14,-6,-23,7,-38,4)
- g.fillStyle=ink;g.font='italic 900 10px Arial';g.fillText('11',-38,1)
+ g.fillStyle=ink;g.font='italic 900 10px Arial';g.fillText(['11','85','25','07','01'][id],-38,1)
  plate(orange,-19,-6,17,-16,34,-8,22,10,5,4)
  path(ice,0,4,-7,30,-9,14,-3,25,-3,19,2)
  tube(dark,5,-47,-12,-15,-7,11,-13)
@@ -198,14 +337,67 @@ function draw(){
  plate(lime,-4,-10,23,-12,17,-7,4,-6)
  plate(ice,0,4,18,3,16,10,6,14,-3,10)
  path(ink,2,8,7,14,6)
+
+}
+function draw(){
+ let W=innerWidth,H=innerHeight,D=min(devicePixelRatio,2),z=min(H/490,W/740)
+ if(c.width!=Math.round(W*D)||c.height!=Math.round(H*D)){c.width=Math.round(W*D);c.height=Math.round(H*D);c.style.width=W+'px';c.style.height=H+'px'}
+ g.setTransform(D,0,0,D,0,0)
+ let sky=g.createLinearGradient(0,0,0,H*.75);sky.addColorStop(0,palette[2]);sky.addColorStop(.58,palette[3]);sky.addColorStop(1,palette[4]);g.fillStyle=sky;g.fillRect(0,0,W,H)
+ for(let r of [0.18,.14,.105])dot(W*.74,H*.34,H*r,r>.11?'#ffebae22':'#fff2c0')
+ g.scale(z,z);W/=z;H/=z
+ for(let j=1;j<=3;j++){
+  let col=palette[4+j]
+  for(let n=Math.floor(x*j*.12/50)-7;n<(W+x*j*.12)/50+5;n++){
+   let p=n*50-x*j*.12,h=H*(.37+j*.105)+sin(n*.66+j)*32
+   if(zone===2){
+    g.fillStyle=col;g.fillRect(p,h-55,p%3+56,H)
+    g.fillRect(p+12,h-95,12,56);dot(p+18,h-94,2,'#ff9955')
+    g.fillStyle='#ffdc8566';for(let k=0;k<4;k++)g.fillRect(p+5+10*k,h-42,6,9)
+   }else if(zone===1){
+    path(col,0,p-80,H,p-60,h+20,p-22,h-45,p+26,h-45,p+70,H)
+   }else if(zone===4){
+    path(col,0,p-130,H,p-15,h-45,p+15,h-45,p+150,H)
+    path('#ff613a',2,p-15,h-45,p-35,h-16,p-32,h-11,p-56,h+13)
+   }else if(j<3)path(col,0,p-210,H,p-100,h+60,p,h-52*cos(n*4),p+180,H)
+   else for(let t=0;t<3;t++){
+    let q=p+t*17,k=h+27*sin(n*13+t*3)
+    path(col,0,q-18,H,q-10,k+45,q-23,k+49,q-9,k+22,q-15,k+27,q,k-21,q+16,k+27,q+10,k+23,q+24,k+50,q+14,k+45,q+20,H)
+   }
+  }
+ }
+ if(zone===3||zone===4)for(let i=0;i<75;i++){
+  const drift=(i*313-x*.23+sin(time+i)*20+W*20)%W
+  const height=((i*173+time*(zone===3?55:-68))%H+H)%H
+  dot(drift,height,1+i%3*.45,zone===3?'#ffffffb0':'#ffb84aa8')
+ }
+ g.save();g.translate(W*look-x,H*.58-y*.86);g.lineCap='round'
+ let pts=[]
+ for(let p=Math.floor(x-W*.7);p<x+W;p+=2)pts.push(p,ground(p))
+ path(ink,0,...pts,x+W,H+500,x-W,H+500)
+ path('#463858',23,...pts);path('#da775b',10,...pts);path(palette[8],4,...pts)
+ for(let p=Math.floor((x-W*.7)/24)*24;p<x+W;p+=24){
+  if(special(p))path(['','#cb7939','#2bffee','#77eaff','#ffdf38'][zone],7,p,ground(p)+4,p+12,ground(p+12)+4)
+ }
+ if(!gear){
+  g.save();g.translate(gearX,ground(gearX)-211);g.rotate(time)
+  for(let i=0;i<8;i++){g.rotate(PI/4);g.fillStyle='#ffd352';g.fillRect(-3,-19,6,9)}
+  dot(0,0,15,'#ffcf40');dot(0,0,7,ink);g.restore()
+ }
+ for(let p of coins){let h=ground(p)-82;dot(p,h,16,'#ffbf3133');dot(p,h,11,'#fff3a1');dot(p,h,8,'#ffad17');path('#fffacd',3,p,h-4,p,h+4)}
+ path(ice,4,endX,0,endX,-140)
+ for(let i=0;i<24;i++) {g.fillStyle=(i+Math.floor(i/6))%2?ink:ice;g.fillRect(endX+i%6*10,-140+Math.floor(i/6)*10,10,10)}
+ renderBike(g,db.bike,x,y,a,dir,wheels,lean,charge)
  g.restore()
  turn.textContent=dir>0?'⇄ →':'← ⇄'
  turn.title=tr('Vaihda suuntaa (välilyönti)','Turn around (Space)')
- hud.value='● '+(12-coins.size)+'/12   ·   '+time.toFixed(1)+' s'
- msg.textContent=state?(state=='win'?tr('Maali!','Finish!'):tr('Kaatuminen','Crash'))+'  ·  ↻ R':time?'':tr('Harjurata  /  ↑ kaasu   ↓ jarru   ← → nojaa   Shift lataa   ·   välilyönti kääntää','Ridge run  /  ↑ gas   ↓ brake   ← → lean   Shift load   ·   Space turns')
+ hud.value=(practice?tr('Treeni','Practice'):'#'+(level+1))+'　● '+(total-coins.size)+'/'+total+(gear?' ⚙':'')+'　'+time.toFixed(1)+' / '+goal+' s'
+ msg.textContent=state==='crash'?tr('Kaatuminen · ↻ R','Crash · ↻ R'):time?'':word(tracks[level])+'  /  '+worlds[zone][9+Number(en)]
+ if(state==='win'&&!menuMode)show('result')
 }
-let last=performance.now(),acc=0
-function frame(t){acc+=min(.08,(t-last)/1000);last=t;while(acc>=dt){step();acc-=dt}draw();requestAnimationFrame(frame)}
+draw();let last=performance.now(),acc=0
+function frame(t){acc+=min(.08,(t-last)/1000);last=t;if(menuMode){acc=0;requestAnimationFrame(frame);return}while(acc>=dt){step();acc-=dt}draw();requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script>
+
 
