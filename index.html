@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.6</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.6.1</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -197,7 +197,7 @@ function show(mode){
  lobby.hidden=!mode;document.body.classList.toggle('menu',!!mode)
  if(!mode){document.activeElement?.blur();return}
  const wallet='● '+db.cash
- let html='<nav><b>FLEX <i>RIDERS</i></b><small>0.6</small><span></span><strong>'+wallet+'</strong>'+btn('swap()',en?'FI':'EN')+'</nav>'
+ let html='<nav><b>FLEX <i>RIDERS</i></b><small>0.6.1</small><span></span><strong>'+wallet+'</strong>'+btn('swap()',en?'FI':'EN')+'</nav>'
  html+='<nav>'+btn("toggleAudio('silent')",tr('Musiikki','Music')+(db.silent?' ○':' ●'))+btn("toggleAudio('quiet')",tr('Äänet','Sounds')+(db.quiet?' ○':' ●'))+'</nav>'
  if(!disk)html+=tr('Tallennus ei käytössä','Storage unavailable')
  const map=btn("show('map')",tr('Radat','Tracks')),garage=btn("show('garage')",tr('Autotalli','Garage'))
@@ -315,7 +315,7 @@ function step(){
  if(keys.shift)charge=min(1,charge+dt*2.9)
  const release=!keys.shift&&charge>.03&&(contact||flight<.08)
  if(pad||release){
-  const kick=pad?838:(215+charge*505)*(1+.014*up[4])/Math.sqrt(mass)+(combo?68:0)
+  const kick=pad?838:(215+charge*505)*(1+.014*up[4])/Math.pow(mass,.04)+(combo?68:0)
   u=-kick;for(const tire of wheels)tire.s=-kick
   v+=lean*89;w+=lean*1.35;charge=0;combo=0;boostDelay=.55;cling=null;effect(8,.42)
  }else if(!keys.shift)charge=0
