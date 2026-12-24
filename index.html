@@ -1,0 +1,128 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.1</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
+</style>
+<canvas id=c></canvas><header><b>FLEX <i>RIDERS</i></b><span></span><output id=hud></output><button id=lang>EN</button><button id=tune>⚙</button><button id=retry>↻ R</button></header>
+<aside id=msg></aside>
+<footer><button data-k=a>◀</button><button data-k=d>▶</button><span></span><button data-k=shift id=jump></button><button data-k=s id=stopper></button><button data-k=w class=gas id=gas></button></footer>
+<section hidden id=panel><label id=l1></label><input id=spring type=range min=60 max=260 value=135><label id=l2></label><input id=damp type=range min=3 max=24 value=11><label id=l3></label><input id=gravity type=range min=600 max=1800 value=1150><button id=ok>OK</button></section>
+<script>
+const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
+let en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
+const tr=(fi,eng)=>en?eng:fi
+function labels(){
+ lang.textContent=en?'FI':'EN'
+ ;[jump,stopper,gas,l1,l2,l3].forEach((el,i)=>el.textContent=(en?['Load','Brake','Gas','Stiffness','Damping','Gravity']:['Lataa','Jarru','Kaasu','Jäykkyys','Vaimennus','Painovoima'])[i])
+}
+lang.onclick=()=>{en=!en;labels()};labels()
+tune.onclick=ok.onclick=()=>panel.hidden=!panel.hidden
+function reset(){
+ x=v=u=a=w=charge=lean=time=0;y=-65;state=''
+ wheels=[-47,47].map(side=>({side,z:-21,s:0}))
+ coins=new Set([290,540,820,1150,1440,1840,2120,2450,2770,3050,3440,3770])
+}
+reset();retry.onclick=reset
+const key=e=>({arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'})[e.key.toLowerCase()]||e.key.toLowerCase()
+onkeydown=e=>{if(key(e)=='r')reset();keys[key(e)]=1}
+onkeyup=e=>keys[key(e)]=0
+onblur=()=>Object.keys(keys).forEach(k=>keys[k]=0)
+for(const b of document.querySelectorAll('[data-k]')){
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1}
+ b.onlostpointercapture=()=>keys[b.dataset.k]=0
+}
+function ground(p){
+ let h=0
+ for(const [center,width,height] of hills)if(Math.abs(p-center)<width)h-=height*(1+cos(PI*(p-center)/width))/2
+ return h
+}
+const hills=[[550,300,85],[1110,220,110],[1470,180,-62],[1840,260,150],[2180,110,40],[2450,125,62],[2770,180,110],[3100,160,-80],[3480,250,180]]
+function step(){
+ if(state||!panel.hidden)return
+ const tilt=(keys.d||0)-(keys.a||0)
+ lean+=(tilt-lean)*.06
+ if(v||keys.w||keys.shift||tilt||time)time+=dt
+ let force=+gravity.value,torque=tilt*14,contact=0,slope=0
+ for(const wheel of wheels){
+  const r=wheel.side*cos(a),p=x+r,floor=ground(p)-21
+  let gap=wheel.z-y-wheel.side*sin(a)
+  let f=(44-charge*25-gap)*spring.value+(u+w*r-wheel.s)*damp.value
+  if(gap>72)f-=600*(gap-72)
+  if(gap<15)f+=700*(15-gap)
+  wheel.s+=(+gravity.value+f*3)*dt
+  wheel.z+=wheel.s*dt
+  if(wheel.z>=floor){
+   wheel.z=floor;wheel.s=min(wheel.s,0);contact++
+   slope+=(ground(p+1)-ground(p-1))/2
+  }
+  force-=f*.5;torque-=f*r/5400
+ }
+ if(keys.shift)charge=min(1,charge+dt*2.7)
+ else{if(contact)u-=charge*390;charge=0}
+ if(contact){
+  v+=dt*((keys.w?680:0)+400*slope/contact)
+  v*=keys.s?.91:.991
+  torque-=keys.w?3:0
+ }
+ v=max(-180,min(v,590));x=max(-80,x+v*dt)
+ u+=force*dt;y+=u*dt
+ w=(w+torque*dt)*(contact?.977:.995);a+=w*dt
+ if(Math.abs(a)>1.48||y>ground(x)-13)state='crash'
+ for(const p of coins)if(Math.hypot(x-p,y-ground(p)+82)<74)coins.delete(p)
+ if(x>=4000&&!state)state='win'
+}
+function dot(X,Y,r,color){g.fillStyle=color;g.beginPath();g.arc(X,Y,r,0,7);g.fill()}
+function path(color,width,...pts){
+ g.beginPath();for(let i=0;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1])
+ if(width){g.strokeStyle=color;g.lineWidth=width;g.stroke()}else{g.fillStyle=color;g.fill()}
+}
+const ink='#10182d',lime='#d6fa44',ice='#eefaff'
+function draw(){
+ let W=innerWidth,H=innerHeight,D=min(devicePixelRatio,2),z=min(H/490,W/740)
+ if(c.width!=Math.round(W*D)||c.height!=Math.round(H*D)){c.width=Math.round(W*D);c.height=Math.round(H*D);c.style.width=W+'px';c.style.height=H+'px'}
+ g.setTransform(D,0,0,D,0,0)
+ let sky=g.createLinearGradient(0,0,0,H*.75);sky.addColorStop(0,'#444882');sky.addColorStop(.58,'#fc968e');sky.addColorStop(1,'#ffde91');g.fillStyle=sky;g.fillRect(0,0,W,H)
+ for(let r of [0.18,.14,.105])dot(W*.74,H*.34,H*r,r>.11?'#ffebae22':'#fff2c0')
+ g.scale(z,z);W/=z;H/=z
+ for(let j=1;j<=3;j++){
+  let col=['','#925a7e','#53446a','#283453'][j]
+  for(let n=Math.floor(x*j*.12/50)-7;n<(W+x*j*.12)/50+5;n++){
+   let p=n*50-x*j*.12,h=H*(.37+j*.105)+sin(n*.66+j)*32
+   if(j<3)path(col,0,p-210,H,p-100,h+60,p,h-52*cos(n*4),p+180,H)
+   else for(let t=0;t<3;t++){
+    let q=p+t*17,k=h+27*sin(n*13+t*3)
+    path(col,0,q-18,H,q-10,k+45,q-23,k+49,q-9,k+22,q-15,k+27,q,k-21,q+16,k+27,q+10,k+23,q+24,k+50,q+14,k+45,q+20,H)
+   }
+  }
+ }
+ g.save();g.translate(W*.3-x,H*.58-y*.68);g.lineCap='round'
+ let pts=[]
+ for(let p=Math.floor(x-W*.32);p<x+W;p+=4)pts.push(p,ground(p))
+ path(ink,0,...pts,x+W,H+500,x-W,H+500)
+ path('#463858',23,...pts);path('#da775b',10,...pts);path('#ffe097',4,...pts)
+ for(let p of coins){let h=ground(p)-82;dot(p,h,16,'#ffbf3133');dot(p,h,11,'#fff3a1');dot(p,h,8,'#ffad17');path('#fffacd',3,p,h-4,p,h+4)}
+ path(ice,4,4000,0,4000,-140)
+ for(let i=0;i<24;i++) {g.fillStyle=(i+Math.floor(i/6))%2?ink:ice;g.fillRect(4000+i%6*10,-140+Math.floor(i/6)*10,10,10)}
+ for(let {side,z:wy} of wheels){
+  let p=x+side*cos(a)
+  dot(p,wy,22,ink);dot(p,wy,16,lime);dot(p,wy,14,'#293249')
+  for(let i=0;i<8;i++){let b=x/21+i*PI/4;path('#8995ae',1,p,wy,p+14*cos(b),wy+14*sin(b))}
+  let tx=x+side*.6*cos(a),ty=y+side*.6*sin(a)
+  path(ink,9,p,wy,tx,ty);path(ice,4,p,wy,tx,ty);dot(p,wy,5,'#ff693b')
+ }
+ g.translate(x,y);g.rotate(a)
+ path(ink,12,-40,-4,-4,18,30,-5,24,-22,14,-22)
+ path(lime,8,-49,-7,-13,1,29,-5);dot(-4,12,12,ink);dot(-4,12,6,'#697c90')
+ let L=lean*16,B=charge*12
+ path(ink,14,-16,-10+B,6,-3,-9,16)
+ path('#ff573b',7,-16,-10+B,6,-3,-9,16)
+ path(ink,21,-16,-13+B,L,-39+B);path(lime,15,-16,-13+B,L,-39+B)
+ path(ink,9,L,-38+B,5+L,-22+B,22,-23)
+ dot(L+5,-53+B,16,ink);dot(L+5,-55+B,13,ice);path(ink,7,L+4,-54+B,L+20,-56+B);path('#ff573b',4,L-6,-63+B,L+19,-65+B)
+ g.restore()
+ hud.value='● '+(12-coins.size)+'/12   ·   '+time.toFixed(1)+' s'
+ msg.textContent=state?(state=='win'?tr('Maali!','Finish!'):tr('Kaatuminen','Crash'))+'  ·  ↻ R':time?'':tr('Harjurata  /  ↑ kaasu   ↓ jarru   ← → nojaa   Shift lataa','Ridge run  /  ↑ gas   ↓ brake   ← → lean   Shift load')
+}
+let last=performance.now(),acc=0
+function frame(t){acc+=min(.08,(t-last)/1000);last=t;while(acc>=dt){step();acc-=dt}draw();requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+</script>
