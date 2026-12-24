@@ -1,11 +1,11 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.1</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.2</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 </style>
 <canvas id=c></canvas><header><b>FLEX <i>RIDERS</i></b><span></span><output id=hud></output><button id=lang>EN</button><button id=tune>⚙</button><button id=retry>↻ R</button></header>
 <aside id=msg></aside>
 <footer><button data-k=a>◀</button><button data-k=d>▶</button><span></span><button data-k=shift id=jump></button><button data-k=s id=stopper></button><button data-k=w class=gas id=gas></button></footer>
-<section hidden id=panel><label id=l1></label><input id=spring type=range min=60 max=260 value=135><label id=l2></label><input id=damp type=range min=3 max=24 value=11><label id=l3></label><input id=gravity type=range min=600 max=1800 value=1150><button id=ok>OK</button></section>
+<section hidden id=panel><label id=l1></label><input id=spring type=range min=60 max=260 value=96><label id=l2></label><input id=damp type=range min=3 max=24 value=7><label id=l3></label><input id=gravity type=range min=600 max=1800 value=1150><button id=ok>OK</button></section>
 <script>
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
@@ -17,8 +17,8 @@ function labels(){
 lang.onclick=()=>{en=!en;labels()};labels()
 tune.onclick=ok.onclick=()=>panel.hidden=!panel.hidden
 function reset(){
- x=v=u=a=w=charge=lean=time=0;y=-65;state=''
- wheels=[-47,47].map(side=>({side,z:-21,s:0}))
+ x=v=u=a=w=charge=lean=time=0;y=-70;state=''
+ wheels=[-47,47].map(side=>({side,z:-24,s:0}))
  coins=new Set([290,540,820,1150,1440,1840,2120,2450,2770,3050,3440,3770])
 }
 reset();retry.onclick=reset
@@ -36,28 +36,43 @@ function ground(p){
  return h
 }
 const hills=[[550,300,85],[1110,220,110],[1470,180,-62],[1840,260,150],[2180,110,40],[2450,125,62],[2770,180,110],[3100,160,-80],[3480,250,180]]
+// Find the highest terrain contact under the whole circle, including the track stripe.
+function limit(px,r){
+ let lo=-r,hi=r
+ const edge=d=>ground(px+d)-Math.sqrt(r*r-d*d)
+ for(let i=0;i<16;i++){
+  const m=(lo+hi)/2
+  if(edge(m-.001)<edge(m+.001))hi=m;else lo=m
+ }
+ return edge((lo+hi)/2)-2.1
+}
+function axle(side){return side*cos(a)-46*sin(a)}
+function hitHelmet(){
+ const hx=lean*16+5,hy=-53+charge*12
+ return y+hx*sin(a)+hy*cos(a)>=limit(x+hx*cos(a)-hy*sin(a),16)
+}
 function step(){
  if(state||!panel.hidden)return
  const tilt=(keys.d||0)-(keys.a||0)
  lean+=(tilt-lean)*.06
  if(v||keys.w||keys.shift||tilt||time)time+=dt
- let force=+gravity.value,torque=tilt*14,contact=0,slope=0
+ let force=+gravity.value,torque=tilt*32,contact=0,slope=0
  for(const wheel of wheels){
-  const r=wheel.side*cos(a),p=x+r,floor=ground(p)-21
-  let gap=wheel.z-y-wheel.side*sin(a)
-  let f=(44-charge*25-gap)*spring.value+(u+w*r-wheel.s)*damp.value
-  if(gap>72)f-=600*(gap-72)
-  if(gap<15)f+=700*(15-gap)
+  const r=axle(wheel.side),p=x+r,floor=limit(p,22)
+  let gap=wheel.z-y-wheel.side*sin(a)-46*cos(a)
+  let f=(13-charge*34-gap)*spring.value+(u+w*r-wheel.s)*damp.value
+  if(gap>58)f-=600*(gap-58)
+  if(gap< -31)f+=700*(-31-gap)
   wheel.s+=(+gravity.value+f*3)*dt
   wheel.z+=wheel.s*dt
   if(wheel.z>=floor){
    wheel.z=floor;wheel.s=min(wheel.s,0);contact++
    slope+=(ground(p+1)-ground(p-1))/2
   }
-  force-=f*.5;torque-=f*r/5400
+  force-=f*.5;torque-=f*wheel.side*cos(a)/5400
  }
  if(keys.shift)charge=min(1,charge+dt*2.7)
- else{if(contact)u-=charge*390;charge=0}
+ else{if(contact)u-=charge*820;charge=0}
  if(contact){
   v+=dt*((keys.w?680:0)+400*slope/contact)
   v*=keys.s?.91:.991
@@ -65,8 +80,13 @@ function step(){
  }
  v=max(-180,min(v,590));x=max(-80,x+v*dt)
  u+=force*dt;y+=u*dt
- w=(w+torque*dt)*(contact?.977:.995);a+=w*dt
- if(Math.abs(a)>1.48||y>ground(x)-13)state='crash'
+ w=max(-10,min(10,(w+torque*dt)*(contact?.953:.979)));a+=w*dt
+ // Resolve again after translation and rotation, before drawing.
+ for(const wheel of wheels){
+  const floor=limit(x+axle(wheel.side),22)
+  if(wheel.z>floor){wheel.z=floor;wheel.s=min(wheel.s,0)}
+ }
+ if(hitHelmet())state='crash'
  for(const p of coins)if(Math.hypot(x-p,y-ground(p)+82)<74)coins.delete(p)
  if(x>=4000&&!state)state='win'
 }
@@ -96,14 +116,14 @@ function draw(){
  }
  g.save();g.translate(W*.3-x,H*.58-y*.68);g.lineCap='round'
  let pts=[]
- for(let p=Math.floor(x-W*.32);p<x+W;p+=4)pts.push(p,ground(p))
+ for(let p=Math.floor(x-W*.32);p<x+W;p+=2)pts.push(p,ground(p))
  path(ink,0,...pts,x+W,H+500,x-W,H+500)
  path('#463858',23,...pts);path('#da775b',10,...pts);path('#ffe097',4,...pts)
  for(let p of coins){let h=ground(p)-82;dot(p,h,16,'#ffbf3133');dot(p,h,11,'#fff3a1');dot(p,h,8,'#ffad17');path('#fffacd',3,p,h-4,p,h+4)}
  path(ice,4,4000,0,4000,-140)
  for(let i=0;i<24;i++) {g.fillStyle=(i+Math.floor(i/6))%2?ink:ice;g.fillRect(4000+i%6*10,-140+Math.floor(i/6)*10,10,10)}
  for(let {side,z:wy} of wheels){
-  let p=x+side*cos(a)
+  let p=x+axle(side)
   dot(p,wy,22,ink);dot(p,wy,16,lime);dot(p,wy,14,'#293249')
   for(let i=0;i<8;i++){let b=x/21+i*PI/4;path('#8995ae',1,p,wy,p+14*cos(b),wy+14*sin(b))}
   let tx=x+side*.6*cos(a),ty=y+side*.6*sin(a)
@@ -126,3 +146,4 @@ let last=performance.now(),acc=0
 function frame(t){acc+=min(.08,(t-last)/1000);last=t;while(acc>=dt){step();acc-=dt}draw();requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script>
+
