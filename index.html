@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.4</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.5</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -61,7 +61,7 @@ footer div:last-child{display:grid;grid-template-columns:repeat(2,var(--pad))}
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
-const version='0.8.4'
+const version='0.8.5'
 const clips=[]
 function playClip(i,loop,volume){
  if(typeof Audio==='undefined')return
@@ -101,18 +101,40 @@ function stopLoop(i){
  loops.delete(i)
  clips[i]?.pause()
 }
-// Use the steady rev in 5.mp3. Crossfade the tail into the lead-in for a continuous loop.
+// Build a circular bed from the stable RPM region, without replaying the recorded rev sweep.
 function steadyMotor(buffer){
- const hz=buffer.sampleRate
- const start=Math.round(3.28*hz),length=Math.round(.8*hz),fade=Math.round(.08*hz)
- if(buffer.length<start+length)return buffer
+ const hz=buffer.sampleRate,hop=Math.round(hz*.05),length=240*hop
+ if(buffer.length<Math.ceil(3.64*hz))return buffer
  const out=mixer.createBuffer(buffer.numberOfChannels,length,hz)
+ // Shared grain positions preserve stereo. The overlap also wraps across the loop boundary.
+ const windowGain=new Float32Array(2*hop)
+ for(let j=0;j<2*hop;j++)windowGain[j]=Math.sin(Math.PI*j/(2*hop))
+ let seed=873
+ const starts=[]
+ for(let k=0;k<length;k+=hop){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0
+  starts.push(Math.round((3.30+.23*seed/4294967296)*hz))
+ }
+ const power=new Float64Array(starts.length)
  for(let ch=0;ch<buffer.numberOfChannels;ch++){
   const input=buffer.getChannelData(ch),samples=out.getChannelData(ch)
-  samples.set(input.subarray(start,start+length))
-  for(let j=0;j<fade;j++){
-   const angle=j/(fade-1)*Math.PI/2,k=length-fade+j
-   samples[k]=samples[k]*Math.cos(angle)+input[start-fade+j]*Math.sin(angle)
+  for(let n=0;n<starts.length;n++){
+   const start=starts[n],offset=n*hop
+   for(let j=0;j<2*hop;j++)samples[(offset+j)%length]+=input[start+j]*windowGain[j]
+  }
+  for(let n=0;n<power.length;n++){
+   let sum=0
+   for(let j=n*hop;j<(n+1)*hop;j++)sum+=samples[j]*samples[j]
+   power[n]+=sum/(hop*buffer.numberOfChannels)
+  }
+ }
+ // Smooth level changes without flattening the individual exhaust pulses.
+ const gain=power.map(p=>Math.max(.65,Math.min(1.5,.13/Math.sqrt(p+1e-8))))
+ for(let ch=0;ch<buffer.numberOfChannels;ch++){
+  const samples=out.getChannelData(ch)
+  for(let n=0;n<gain.length;n++){
+   const a=gain[n],b=gain[(n+1)%gain.length]
+   for(let j=0;j<hop;j++)samples[(n*hop+(hop>>1)+j)%length]*=a+(b-a)*j/hop
   }
  }
  return out
