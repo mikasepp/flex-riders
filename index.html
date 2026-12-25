@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.15</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.16</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -122,6 +122,12 @@ footer button.down{transform:translateY(3px);filter:brightness(1.3);box-shadow:n
 #podium .duo{display:flex;align-items:center;justify-content:center;gap:3vmin}
 #podium .duo .gemMedal{width:min(30vmin,195px);margin:0;filter:drop-shadow(0 0 12px #17e9dc80);animation:stamp .29s var(--hit) both}
 #podium .gemLabel{color:#7dfff8;font-size:.67em}
+.trackGrade{display:flex;width:fit-content;max-width:100%;align-items:center;gap:5px;border-radius:6px;padding:4px 6px;font:800 12px/1.2 system-ui;margin:6px 0;background:#101b30}
+.trackGrade svg{flex:none}
+.grade1{color:#80efb6}.grade2{color:#ffd47c}.grade3{color:#ff9baf}
+.quickRide .trackGrade{margin:4px auto 0}
+.grid button:disabled:has(.trackGrade){opacity:.82}
+@media(max-width:800px){.trackGrade{font-size:11px;padding:4px;gap:3px}}
 </style>
 <canvas id=c></canvas><header><b>FLEX <i>RIDERS</i></b><span></span><output id=hud></output><button id=home>☰</button><button id=turn>⇄</button><button id=lang>EN</button><button id=tune>⚙</button><button hidden id=backDeck>↶</button><button id=retry>↻</button></header>
 <aside id=msg></aside>
@@ -131,7 +137,7 @@ footer button.down{transform:translateY(3px);filter:brightness(1.3);box-shadow:n
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
-const version='0.8.15'
+const version='0.8.16'
 const clips=[]
 let backgrounded=false
 function inactive(){return backgrounded||document.hidden}
@@ -782,9 +788,24 @@ function landingPage(mode){
  }
  lobby.innerHTML=ui+(!disk?'<p>'+tr('Tallennus ei käytössä','Saving unavailable')+'</p>':'')+'</div>';lobby.scrollTop=0;return true
 }
+// Completion difficulty, independent of medal times. Reviewed using stock and upgraded
+// Rookie trials, landing widths, gap lengths, switchbacks and surface hazards.
+const trackGrades=[
+ [1,1,1,2,1,1,2,2,3,3],
+ [1,1,1,2,2,2,3,3,3,3],
+ [1,1,2,3,2,2,3,3,3,3],
+ [2,2,2,2,2,3,3,3,3,3],
+ [2,2,2,2,3,3,3,3,3,3]
+].flat()
+function gradeTag(i){
+ const g=trackGrades[i]
+ const label=(en?['Beginner','Intermediate','Professional']:['Aloittelija','Keskitaso','Ammattilainen'])[g-1]
+ const bars=[0,1,2].map(j=>'<rect x="'+(j*6)+'" y="'+(8-j*4)+'" width="4" height="'+(5+j*4)+'" rx="1" opacity="'+(j<g?1:.2)+'"/>').join('')
+ return '<small class="trackGrade grade'+g+'"><svg width="16" height="13" fill="currentColor" aria-hidden="true">'+bars+'</svg>'+label+'</small>'
+}
 function subMenu(mode){
  if(mode==='badges')return '<h2>'+tr('Saavutukset','Achievements')+'</h2><div class="cards">'+badges.map((b,i)=>'<div class="badge">'+(db.awards[i]?'★ ':'☆ ')+word(b)+'</div>').join('')+'</div>'
- if(mode==='clock')return '<h2>'+tr('Aika-ajo','Time Attack')+'</h2><div class="grid">'+tracks.map((t,i)=>btn('start('+i+',false,1)',(i+1)+' · '+word(t)+'<small>'+(record(i).clock||record(i).best?min(record(i).clock||Infinity,record(i).best||Infinity).toFixed(2)+' s':'—')+'</small>','',!available(i))).join('')+'</div>'
+ if(mode==='clock')return '<h2>'+tr('Aika-ajo','Time Attack')+'</h2><div class="grid">'+tracks.map((t,i)=>btn('start('+i+',false,1)',(i+1)+' · '+word(t)+gradeTag(i)+'<small>'+(record(i).clock||record(i).best?min(record(i).clock||Infinity,record(i).best||Infinity).toFixed(2)+' s':'—')+'</small>','',!available(i))).join('')+'</div>'
  return '<h2>'+tr('Pelimuodot','Game modes')+'</h2><div class="cards">'+games.map((m,i)=>btn('launch('+i+')',word(m)+'<small>'+m[2+Number(en)]+'</small>')).join('')+'</div>'
 }
 function ghostKey(){return 'flex.ghost.'+db.slot+(level>=10||layouts[level].includes('T')?'.v13.':'.')+(game===6?'day.'+day:level)}
@@ -1197,7 +1218,7 @@ function show(mode){
  if(['badges','modes','clock'].includes(mode))html+=subMenu(mode)
  else if(mode==='map'){
   const active=careerTrack()
-  html=btn('start('+active+')','▶ '+tr('Aja','Ride')+' · '+(active+1)+' · '+word(tracks[active]),'gas quickRide')+html
+  html=btn('start('+active+')','▶ '+tr('Aja','Ride')+' · '+(active+1)+' · '+word(tracks[active])+gradeTag(active),'gas quickRide')+html
   html+='<p>'+(touchUI?tr('Pidä Hyppy pohjassa ja vapauta hypätäksesi. Jarruta reunalla yhden renkaan varaan. Vaihda suuntaa ⇄-painikkeella.','Hold and release Jump to take off. Brake at the edge to hang by one wheel. Tap ⇄ to turn.'):tr('Pidä E pohjassa ja vapauta hypätäksesi. Jarruta reunalla yhden renkaan varaan. Käänny ⇄-merkillä.','Hold E and release to jump. Brake on a lip to hang by one wheel. Turn at ⇄ signs.'))+' · ● +2　✦ +5　⚙ +20 '+tr('kerran / rata','once per track')+'</p>'
   html+='<p>'+tr('Pronssi maaliin pääsystä. Hopean ja kullan ratkaisee aika. Platina vaatii kaikki kolikot ja timantit yhdellä ajolla. FLEX = kulta ja platina samalla radalla, myös eri ajokerroilla.','Finish for bronze. Silver and gold depend only on time. Collect every coin and diamond in one run for platinum. FLEX = gold and platinum on the same track, even on separate runs.')+'</p>'
   html+='<nav><h2>'+tr('Maailmat','Worlds')+'</h2><span></span>'+garage+'</nav><div class="grid worlds">'
@@ -1205,7 +1226,7 @@ function show(mode){
   html+='</div><p>'+worlds[browse][9+Number(en)]+' · '+tr('Uusi maailma 8 läpäisyllä','Clear 8 to unlock next world')+'</p><div class="grid">'
   for(let j=browse*10;j<browse*10+10;j++){
    let r=record(j)
-   html+=btn('start('+j+')','<small>'+(j+1)+(j%10===9?' / MASTER':'')+'</small>'+routeIcon(j)+word(tracks[j])+(available(j)?trackAwards(j,r):'<small>🔒</small>')+(r.best?r.best.toFixed(2)+' s':''),j===careerTrack()?'sel':'',!available(j))
+   html+=btn('start('+j+')','<small>'+(j+1)+(j%10===9?' / MASTER':'')+'</small>'+routeIcon(j)+word(tracks[j])+gradeTag(j)+(available(j)?trackAwards(j,r):'<small>🔒</small>')+(r.best?r.best.toFixed(2)+' s':''),j===careerTrack()?'sel':'',!available(j))
   }
   html+='</div><nav>'+btn('start('+careerTrack()+')',tr('Aja','Ride')+'  →  '+word(tracks[careerTrack()]),'gas')+btn('start('+browse*10+',true)',tr('Harjoittelu ⚙','Practice ⚙'))+'<span></span>'+fleet[db.bike][0]+'</nav><p>'+(touchUI?tr('◀ ▶ kallistus · ↶ palaa tasolle (+3 s) · ☰ tauko','◀ ▶ lean · ↶ recover (+3 s) · ☰ pause'):tr('↑ kaasu · ↓ jarru · ← → nojaa · E ponnistus · välilyönti käännä · C tasolle (+3 s) · Esc tauko','↑ throttle · ↓ brake · ← → lean · E jump · Space turn · C recover (+3 s) · Esc pause'))+'</p>'
  }else if(mode==='garage'){
