@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.4</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -61,6 +61,7 @@ footer div:last-child{display:grid;grid-template-columns:repeat(2,var(--pad))}
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
+const version='0.8.4'
 const clips=[]
 function playClip(i,loop,volume){
  if(typeof Audio==='undefined')return
@@ -100,11 +101,27 @@ function stopLoop(i){
  loops.delete(i)
  clips[i]?.pause()
 }
+// Use the steady rev in 5.mp3. Crossfade the tail into the lead-in for a continuous loop.
+function steadyMotor(buffer){
+ const hz=buffer.sampleRate
+ const start=Math.round(3.28*hz),length=Math.round(.8*hz),fade=Math.round(.08*hz)
+ if(buffer.length<start+length)return buffer
+ const out=mixer.createBuffer(buffer.numberOfChannels,length,hz)
+ for(let ch=0;ch<buffer.numberOfChannels;ch++){
+  const input=buffer.getChannelData(ch),samples=out.getChannelData(ch)
+  samples.set(input.subarray(start,start+length))
+  for(let j=0;j<fade;j++){
+   const angle=j/(fade-1)*Math.PI/2,k=length-fade+j
+   samples[k]=samples[k]*Math.cos(angle)+input[start-fade+j]*Math.sin(angle)
+  }
+ }
+ return out
+}
 function loadLoop(i){
  if(!buffers.has(i))buffers.set(i,fetch('audio/'+i+'.mp3').then(r=>{
   if(!r.ok)throw Error('Missing audio')
   return r.arrayBuffer()
- }).then(data=>mixer.decodeAudioData(data)))
+ }).then(data=>mixer.decodeAudioData(data)).then(buffer=>i===5?steadyMotor(buffer):buffer))
  return buffers.get(i)
 }
 function startLoop(i,volume){
@@ -138,8 +155,8 @@ function driveKey(k,value){
 function updateEngine(attack=false){
  const loop=loops.get(5)
  if(!loop)return
- const rate=Math.min(2.4,.85+Math.abs(v)/670+(keys.w?.24:0))
- const volume=state?0:keys.w?.54:.29
+ const rate=Math.min(2.4,.85+Math.abs(v)/670+(keys.w?.42:0))
+ const volume=state?0:keys.w?.44:.16
  if(loop.src){
   if(attack){
    loop.src.playbackRate.setValueAtTime(rate,mixer.currentTime)
@@ -155,7 +172,7 @@ function syncSound(){
  if(menuMode||db.quiet)clips.forEach((s,i)=>{if(i>5)s.pause()})
  if(!menuMode){
   if(!db.silent||!db.quiet)unlockMixer()
-  if(!db.quiet)startLoop(5,.29)
+  if(!db.quiet)startLoop(5,.16)
   if(!db.silent)startLoop(zone,.24)
  }
 }
@@ -596,7 +613,7 @@ function landingPage(mode){
   ui+=btn(hasCareer?"show('confirm')":"newRun()",tr('Uusi peli','New game'),hasCareer?'':'gas')
   ui+=btn("show('modes')",tr('Pelimuodot','Game modes'))+btn("show('badges')",tr('Saavutukset','Achievements')+'　'+Object.keys(db.awards).length+'/'+badges.length)
   ui+=btn("show('editor')",tr('Kenttäeditori','Track editor'))+btn("show('controls')",tr('Ohjaus','Controls'))
-  ui+='<nav>'+btn('swap()',en?'FI':'EN')+btn("toggleAudio('silent')",'♫ '+(db.silent?'○':'●'))+btn("toggleAudio('quiet')",tr('Äänet ','Sound ')+(db.quiet?'○':'●'))+'<small>v0.8</small></nav>'
+  ui+='<nav>'+btn('swap()',en?'FI':'EN')+btn("toggleAudio('silent')",'♫ '+(db.silent?'○':'●'))+btn("toggleAudio('quiet')",tr('Äänet ','Sound ')+(db.quiet?'○':'●'))+'<small>v'+version+'</small></nav>'
  }
  lobby.innerHTML=ui+(!disk?'<p>'+tr('Tallennus ei käytössä','Saving unavailable')+'</p>':'')+'</div>';lobby.scrollTop=0;return true
 }
@@ -803,7 +820,7 @@ function show(mode){
  if(mode==='controls'){lobby.innerHTML='<article>'+btn("show('title')",tr('Alkuvalikko','Title'))+controlOptions()+'</article>';return}
  if(!mode){document.activeElement?.blur();return}
  const wallet='● '+db.cash
- let html='<nav><b>FLEX <i>RIDERS</i></b><small>0.8</small><span></span><strong>'+wallet+'</strong>'+btn('swap()',en?'FI':'EN')+'</nav>'
+ let html='<nav><b>FLEX <i>RIDERS</i></b><small>'+version+'</small><span></span><strong>'+wallet+'</strong>'+btn('swap()',en?'FI':'EN')+'</nav>'
  html+='<nav>'+btn("toggleAudio('silent')",tr('Musiikki','Music')+(db.silent?' ○':' ●'))+btn("toggleAudio('quiet')",tr('Äänet','Sounds')+(db.quiet?' ○':' ●'))+'</nav>'
  html+='<nav>'+btn("show('title')",tr('Alkuvalikko','Title'))+btn("show('modes')",tr('Pelimuodot','Modes'))+btn("show('badges')",tr('Saavutukset','Achievements'))+btn("toggleAudio('hideGhost')",tr('Haamu','Ghost')+' G '+(db.hideGhost?'○':'●'))+'</nav>'
  if(!disk)html+=tr('Tallennus ei käytössä','Storage unavailable')
