@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.6</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.7</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -80,6 +80,14 @@ footer div:last-child{display:grid;grid-template-columns:repeat(2,var(--pad))}
  #lobby #tip,#lobby #board{grid-column:1/-1;min-height:18px}
  #lobby #board{height:100%;min-width:0}
 }
+#spray .paintTop{position:sticky;top:66px;background:#1a2e49;display:flex;align-items:center;border-radius:12px;padding:6px;justify-content:space-around;margin-bottom:10px}
+#paintBike{position:static;width:55%;max-height:23vh;object-fit:contain}
+#paintBuy{text-align:center}
+#spray .coats{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:6px}
+#spray .coats button{background:#233550;font-size:14px;padding:6px}
+#spray .coats i{display:block;border-radius:6px;height:18px;margin-bottom:4px}
+#spray button[aria-pressed=true]{border-color:#daff42;box-shadow:inset 0 0 0 1px #daff42}
+@media(max-height:500px){#spray .paintTop{top:64px}#paintBuy p{display:inline;margin:5px}}
 </style>
 <canvas id=c></canvas><header><b>FLEX <i>RIDERS</i></b><span></span><output id=hud></output><button id=home>☰</button><button id=turn>⇄</button><button id=lang>EN</button><button id=tune>⚙</button><button hidden id=backDeck>↶ C</button><button id=retry>↻ R</button></header>
 <aside id=msg></aside>
@@ -89,9 +97,25 @@ footer div:last-child{display:grid;grid-template-columns:repeat(2,var(--pad))}
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
-const version='0.8.6'
+const version='0.8.7'
 const clips=[]
+let backgrounded=false
+function inactive(){return backgrounded||document.hidden}
+function leaveGame(){
+ backgrounded=true
+ for(const i of loops.keys())stopLoop(i)
+ clips.forEach(s=>s.pause())
+ if(mixer&&mixer.state==='running')mixer.suspend().catch(()=>{})
+ Object.keys(keys).forEach(k=>keys[k]=0)
+ if(!menuMode&&!state)show('pause')
+}
+function returnGame(){
+ if(document.hidden)return
+ backgrounded=false
+ if(!menuMode&&!state)syncSound()
+}
 function playClip(i,loop,volume){
+ if(inactive())return
  if(typeof Audio==='undefined')return
  const sound=clips[i]??=new Audio(i===8?'audio/lift.mp3':'audio/'+i+'.mp3')
  sound.volume=volume;sound.loop=loop
@@ -102,6 +126,7 @@ function effect(i,volume){if(!db.quiet)playClip(i,false,volume)}
 let mixer
 const buffers=new Map(),loops=new Map()
 function unlockMixer(){
+ if(inactive())return
  if(typeof window==='undefined')return
  const Context=window.AudioContext||window.webkitAudioContext
  if(!Context)return
@@ -121,7 +146,11 @@ function unlockMixer(){
 if(typeof window!=='undefined'){
  for(const event of ['touchend','click','keydown','pointerup'])
   window.addEventListener(event,unlockMixer,true)
- window.addEventListener('pageshow',()=>{if(mixer&&!menuMode)unlockMixer()})
+ window.addEventListener('pagehide',leaveGame)
+ window.addEventListener('pageshow',returnGame)
+ document.addEventListener('visibilitychange',()=>document.hidden?leaveGame():returnGame())
+ document.addEventListener('freeze',leaveGame)
+ document.addEventListener('resume',returnGame)
 }
 function stopLoop(i){
  const loop=loops.get(i)
@@ -218,6 +247,7 @@ function updateEngine(attack=false){
  loop.rate=rate;loop.volume=volume
 }
 function syncSound(){
+ if(inactive())return
  for(const i of loops.keys())if(menuMode||(i===5?db.quiet:db.silent||i!==zone))stopLoop(i)
  if(menuMode||db.quiet)clips.forEach((s,i)=>{if(i>5)s.pause()})
  if(!menuMode){
@@ -565,7 +595,7 @@ function rewind(){
  const s=decks[checkpoint]
  stage=checkpoint;x=(s.l+s.r)/2;dir=s.d;y=camY=surface(s,x)-79
  v=u=w=a=lean=charge=combo=flight=boostDelay=steady=0
- again.hidden=true;cling=null;state='';time+=3;previousContact=2
+ again.hidden=true;cling=null;state='';syncSound();time+=3;previousContact=2
  for(const t of wheels){t.z=tireFloor(s,x+t.side);t.s=0}
  sparks=[]
 }
@@ -581,7 +611,7 @@ function reset(inRace=true){
  stage=combo=boostDelay=flight=previousContact=0;cling=null;camY=y
 
 }
-function retryRun(){if(game===5||game===3)launch(game);else reset()}
+function retryRun(){if(game===5||game===3)launch(game);else{reset();syncSound()}}
 retry.onclick=retryRun;backDeck.onclick=rewind
 const key=e=>({arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'})[e.key.toLowerCase()]||e.key.toLowerCase()
 function reverseBike(){
@@ -598,7 +628,7 @@ onkeydown=e=>{
 
  if(e.code==='Space'||e.key===' '){e.preventDefault();if(!e.repeat)reverseBike();return}
  if(key(e)==='c'&&!e.repeat)rewind()
- if(key(e)==='r')reset();driveKey(key(e),1)}
+ if(key(e)==='r'){reset();syncSound()}driveKey(key(e),1)}
 onkeyup=e=>driveKey(key(e),0)
 onblur=()=>{Object.keys(keys).forEach(k=>keys[k]=0);if(!menuMode&&!state)show('pause')}
 for(const b of document.querySelectorAll('[data-k]')){
@@ -902,6 +932,82 @@ function careerTrack(){
  const i=db.activeTrack
  return Number.isInteger(i)&&i>=0&&i<50&&available(i)?i:db.last
 }
+const finishes=[
+ ['Tehdas','Factory'],
+ ['Punainen','Red','#ff303d'],['Sininen','Blue','#2976ff'],['Vihreä','Green','#35d95b'],['Keltainen','Yellow','#ffdb21'],['Oranssi','Orange','#ff831c'],['Pinkki','Pink','#ff50b5'],['Valkoinen','White','#f7fcff'],['Musta','Black','#303340'],
+ ['Kromi','Chrome','#9baac0'],['Kulta','Gold','#efa624'],['Kupari','Copper','#c36539'],['Jääsininen','Ice blue','#358ccd'],
+ ['Smaragdi','Emerald','#00b988'],['Ametisti','Amethyst','#9455ed'],['Rubiini','Ruby','#e32065'],['Laguuni','Lagoon','#00abd8'],
+ ['Ruutulippu','Chequered flag','#fafafa','#181727'],['Tiikeri','Tiger','#ff9417','#20182a'],['Revontulet','Aurora','#28ffe0','#773afa'],['Salama','Lightning','#153eb5','#ffe12a']]
+const finishGroups=[['Perusvärit','Solid',15,1,9],['Metallivärit','Metallic',30,9,13],['Kimalle','Glitter',45,13,17],['Kuviot','Liveries',65,17,21]]
+const equipped=id=>db.paint?.[id]?.current||0
+const hasFinish=(id,n)=>n===0||!!db.paint?.[id]?.owned.includes(n)
+const finishPrice=n=>n===0?0:finishGroups.find(q=>n>=q[3]&&n<q[4])[2]
+let coatChoice=0
+function paintShop(){
+ const swatch=n=>{
+  const f=finishes[n],base=f[2]||fleet[selected][1]
+  const bg=f[3]?'repeating-linear-gradient(120deg,'+base+' 0 9px,'+f[3]+' 9px 14px)':n>=9?'linear-gradient(155deg,#162035,'+base+',white,'+base+')':base
+  return '<button data-coat="'+n+'" onclick="previewCoat('+n+')"><i style="background:'+bg+'"></i>'+(hasFinish(selected,n)?'✓ ':'')+word(f)+'</button>'
+ }
+ return sheet('spray',tr('Maalaamo','Paint shop')+' · '+fleet[selected][0],
+ '<div class="paintTop"><canvas id="paintBike" width="600" height="420"></canvas><div id="paintBuy"></div></div>'+
+ '<p>'+tr('Napauta väriä kokeillaksesi. Ostetut maalit voi vaihtaa maksutta tällä mopolla.','Tap a finish to preview. Switch purchased finishes for free on this bike.')+'</p>'+
+ '<div class="coats">'+swatch(0)+'</div>'+finishGroups.map(g=>'<h3>'+word(g)+' · ● '+g[2]+'</h3><div class="coats">'+finishes.slice(g[3],g[4]).map((_,j)=>swatch(g[3]+j)).join('')+'</div>').join(''))
+}
+function openShop(){
+ popup('spray');previewCoat(equipped(selected))
+}
+function previewCoat(n){
+ coatChoice=n
+ const el=document.getElementById('paintBike'),ctx=el.getContext('2d'),half=fleet[selected][3]
+ ctx.save();ctx.clearRect(0,0,600,420);ctx.translate(290,209);ctx.scale(3,3)
+ renderBike(ctx,selected,0,0,0,1,[-half,half].map(side=>({side,z:46})),0,0,n)
+ ctx.restore()
+ document.querySelectorAll('[data-coat]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.coat===n))
+ const price=hasFinish(selected,n)?0:finishPrice(n),active=n===equipped(selected)
+ const label=active?tr('Käytössä','Equipped'):price?tr('Osta','Buy')+' ● '+price:tr('Ota käyttöön','Apply')
+ document.getElementById('paintBuy').innerHTML='<b>'+word(finishes[n])+'</b><p>● '+db.cash+'</p>'+btn('buyCoat()',label,'gas',active||price>db.cash)
+}
+function buyCoat(){
+ if(!db.owned[selected]||!finishes[coatChoice])return
+ const price=hasFinish(selected,coatChoice)?0:finishPrice(coatChoice)
+ if(price>db.cash)return
+ db.paint??={}
+ const slot=db.paint[selected]??={owned:[],current:0}
+ if(price){db.cash-=price;slot.owned.push(coatChoice)}
+ slot.current=coatChoice;save();show('garage')
+}
+function bodyFinish(g,n,base){
+ if(n<9)return base
+ const gradient=g.createLinearGradient(-3,-18,0,10)
+ const colors=n===19?['#44ffc3','#10bbec','#773afa','#ff63e1']:['#162039',base,'#f1ffff',base,'#17213b']
+ colors.forEach((c,i)=>gradient.addColorStop(i/(colors.length-1),c))
+ return n<=16||n===19?gradient:base
+}
+function decals(g,n){
+ g.save();g.clip()
+ g.fillStyle=finishes[n][3]||'#fff'
+ if(n<=16){
+  for(let i=0;i<165;i++){
+   const X=(i*67%159)-74,Y=(i*i*3+i*11)%31-19
+   g.fillRect(X,Y,i%4?1:2,1)
+   if(!(i%9))g.fillRect(X+.5,Y-1,1,3)
+  }
+ }else if(n===17){
+  for(let j=0;j<7;j++)for(let i=0;i<17;i++)g.fillRect(-75+i*10+j%2*5,-20+j*5,5,5)
+ }else if(n===18||n===20){
+  for(let X=-76;X<94;X+=n===18?12:26){
+   g.beginPath();g.moveTo(X,-20);g.lineTo(X+10,-20)
+   if(n===20){g.lineTo(X+2,-7);g.lineTo(X+14,-9);g.lineTo(X-9,11);g.lineTo(X,-3);g.lineTo(X-8,-2)}
+   else g.lineTo(X-7,10)
+   g.fill()
+  }
+ }else{
+  g.strokeStyle='#cfffff';g.lineWidth=1.5
+  for(let j=-18;j<10;j+=6){g.beginPath();for(let x=-75;x<85;x+=2)g.lineTo(x,j+4*sin(x*.13));g.stroke()}
+ }
+ g.restore()
+}
 function upgradeGuide(){
  const notes=[
  ['Lisää kiihtyvyyttä ja huippunopeutta.','Improves acceleration and top speed.'],
@@ -961,6 +1067,7 @@ function show(mode){
   html+='<p>'+tr('Perusarvot · teho / ketteryys / massa / jarrut','Base ratings · power / agility / mass / brakes')+' · '+f.slice(4,8).map(n=>Math.round(n*100)).join(' / ')+'</p>'
   html+='<p>'+summary(wanted,selected)+'</p>'
   if(levels){
+   html+='<nav>'+btn('openShop()',tr('Maalaamo','Paint shop')+' · '+word(finishes[equipped(selected)]),'guideBtn')+'</nav>'+paintShop()
    html+='<div class="grid">'
    parts.forEach((part,j)=>{const n=levels[j],price=50+n*40;html+=btn('upgrade('+j+')',word(part)+(specialties[typeFor(wanted)].slice(2).includes(j)?' +2':' +1')+'<small>'+'▰'.repeat(n)+'▱'.repeat(5-n)+'</small>'+(n===5?'MAX':'+  ● '+price),'',n===5||db.cash<price)})
    html+='</div>'
@@ -1064,7 +1171,7 @@ function step(){
   }
  }
  if(game===7)machinery()
- const tilt=(keys.d||0)-(keys.a||0)
+ const tilt=.95*((keys.d||0)-(keys.a||0))
  lean+=(tilt-lean)*.095
  if(v||keys.w||keys.e||tilt||time)time+=dt
  const grav=practice?+gravity.value:1150
@@ -1164,7 +1271,7 @@ function path(color,width,...pts){
  if(width){g.strokeStyle=color;g.lineWidth=width;g.stroke()}else{g.fillStyle=color;g.fill()}
 }
 const ink='#10182d',lime='#d6fa44',ice='#eefaff'
-function renderBike(g,id,x,y,a,dir,wheels,lean,charge){
+function renderBike(g,id,x,y,a,dir,wheels,lean,charge,coat=equipped(id)){
  const bike=fleet[id]
  function dot(X,Y,r,color){g.fillStyle=color;g.beginPath();g.arc(X,Y,r,0,7);g.fill()}
 function path(color,width,...pts){
@@ -1172,7 +1279,7 @@ function path(color,width,...pts){
  if(width){g.strokeStyle=color;g.lineWidth=width;g.stroke()}else{g.fillStyle=color;g.fill()}
 }
  // Draw each wheel at its contact position, then transform its hub into frame coordinates.
- const orange=bike[1],steel='#9db3c7',dark='#202736'
+ const orange=finishes[coat][2]||bike[1],steel='#9db3c7',dark='#202736'
  const hubs={}
  g.lineJoin='round'
  for(const {side,z:wy} of wheels){
@@ -1192,6 +1299,12 @@ function path(color,width,...pts){
  const {front:F,rear:R}=hubs
  function tube(col,size,...p){path(ink,size+3,...p);path(col,size,...p)}
  function plate(col,...p){path(col,0,...p);path(ink,2,...p,p[0],p[1])}
+ const enamel=bodyFinish(g,coat,orange)
+ function panelPaint(...p){
+  path(enamel,0,...p)
+  if(coat>=13)decals(g,coat)
+  path(ink,2,...p,p[0],p[1])
+ }
  // Chain, swingarm, coil shock and inverted forks
  path('#d2ba89',1,R[0],R[1]-8,-6,16,R[0],R[1]+8)
  tube(steel,7,...R,-7,15)
@@ -1211,13 +1324,13 @@ function path(color,width,...pts){
  for(let j=0;j<4;j++)path(steel,1.6,4,3+j*3,15,2+j*3)
  dot(-2,15,10,ink);dot(-2,15,7,steel);dot(-2,15,5,dark)
  // Long motocross saddle, number boards, tank shrouds and fenders
- plate(orange,-73,-17,-35,-13,-6,-6,-25,0,-48,-10)
+ panelPaint(-73,-17,-35,-13,-6,-6,-25,0,-48,-10)
  plate(ice,-49,-8,-14,-6,-23,7,-38,4)
  g.fillStyle=ink;g.font='italic 900 10px Arial';g.fillText(['11','85','25','07','01'][id],-38,1)
- plate(orange,-19,-6,17,-16,34,-8,22,10,5,4)
- path(ice,0,4,-7,30,-9,14,-3,25,-3,19,2)
+ panelPaint(-19,-6,17,-16,34,-8,22,10,5,4)
+ if(coat<13)path(ice,0,4,-7,30,-9,14,-3,25,-3,19,2)
  tube(dark,5,-47,-12,-15,-7,11,-13)
- plate(orange,30,1,53,-7,76,-4,82,0,55,-1,42,4)
+ panelPaint(30,1,53,-7,76,-4,82,0,55,-1,42,4)
  plate(ice,29,-22,42,-22,46,-7,35,-4)
  tube(steel,3,33,-17,24,-29,15,-29)
  // Rider: knee and elbow bend while the foot and hand stay on the controls.
