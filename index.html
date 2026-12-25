@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.7.1</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -19,10 +19,40 @@ p{color:#bfcee5;font-weight:500;line-height:1.55}
 .preview{position:static;width:100%;max-height:120px;object-fit:contain}button{transition:background .15s}.grid button:enabled:hover{background:#324363}#lobby.hero{background:linear-gradient(90deg,rgba(6,12,29,.92),rgba(6,12,29,.58) 32%,transparent 72%),url('cover.webp') 62% center/cover no-repeat,#131a31;display:flex;align-items:safe center;padding:5vh 7vw;backdrop-filter:none}
 .brand{width:min(360px,85vw);display:grid;gap:8px}.brand h1{font:italic 1000 clamp(58px,min(10vw,14vh),150px)/.8 Arial,sans-serif;letter-spacing:-.08em;margin:10px 0 24px -6px;text-shadow:0 6px 0 #111b35}.maker{letter-spacing:.24em;font-size:16px}.brand>button{text-align:left;padding:14px 20px;font-size:17px;border-radius:8px}.brand nav{margin:4px 0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.cards button,.badge{padding:18px;text-align:left;background:#243654;border-radius:12px}
 @media(max-height:550px){.brand{gap:4px}.brand>button{padding:7px 12px}.brand h1{margin:2px 0 8px}#lobby.hero{padding:10px 5vw}}
-</style>
+#retry,#again{background:#ffde63;color:#172135;font-weight:900;border:2px solid #fff3ae;box-shadow:0 4px 0 #976324;min-height:44px}
+#again{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);min-width:215px;font-size:19px;padding:17px 24px;z-index:3}
+.menu #again,.desktop footer{display:none!important}
+.phone footer,.tablet footer{display:flex;pointer-events:none;bottom:max(15px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));justify-content:space-between}
+footer div{display:flex;align-items:end;gap:8px}
+footer button{pointer-events:auto;font:800 16px system-ui;min-width:0;width:var(--pad);height:var(--pad);padding:3px;border-radius:22%;background:#10182dcc;box-shadow:0 3px 0 #060d20;color:white;border:2px solid #ffffff80;-webkit-touch-callout:none}
+footer button.down{transform:translateY(3px);filter:brightness(1.3);box-shadow:none;background:#fff;color:#15233a}
+#jump{background:#58e8fc;color:#10243a}#stopper{background:#b12a40dc}
+.phone{--pad:clamp(54px,16vmin,76px)}.tablet{--pad:clamp(74px,10vmin,96px)}
+.tablet footer{bottom:var(--reach,16vh);left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right))}
+.tablet footer div:first-child,.phone.portrait footer div:first-child{display:grid;grid-template-columns:repeat(2,var(--pad))}
+.tablet #jump,.phone.portrait #jump{grid-column:1/3;justify-self:start}
+.tablet footer div:last-child,.phone.portrait footer div:last-child{flex-direction:column-reverse}
+.phone.portrait footer{bottom:max(30px,env(safe-area-inset-bottom))}
+.phone header,.tablet header{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));gap:5px}
+.phone header button,.tablet header button{min-width:44px;min-height:44px}
+.phone header b,.phone header #lang{display:none}
+.phone header #retry{padding:7px;white-space:nowrap;font-size:13px}
+@media(max-width:550px){.phone header{flex-wrap:wrap}.phone header span{display:none}.phone #hud{order:9;width:100%;text-align:center;padding:4px}.phone footer button{font-size:13px}.phone header button{padding:5px}}
+#lobby.workshop{padding:8px;display:flex;flex-direction:column;gap:6px;background:#0c1424}
+#lobby.workshop nav{gap:5px;margin:0}
+.workshop button,.workshop select,.workshop input{border-radius:8px;font:700 14px system-ui;padding:9px 10px;margin:0;background:#243550;color:white;border:1px solid #576482}
+.workshop button.gas{background:lime;color:#10243a;background:#d6fa44}
+.workshop input{width:140px;user-select:text;touch-action:auto}
+#lobby #board{position:static;width:100%;flex:1;min-height:190px;background:#18263f;touch-action:none;cursor:crosshair;border-radius:10px}
+#tip{font-size:13px;color:#c1d5e8;min-height:20px}
+#tools{display:flex;gap:5px;flex-wrap:wrap}
+#lobby .sharebox{width:100%;user-select:text}
+#controls{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-height:500px){.workshop button,.workshop input,.workshop select{font-size:12px;padding:6px}.workshop #tip{font-size:11px}.workshop #board{min-height:145px!important}}
+.retryLarge{display:block;margin:20px auto;font-size:20px;padding:18px 30px}.menu #again{display:none!important}</style>
 <canvas id=c></canvas><header><b>FLEX <i>RIDERS</i></b><span></span><output id=hud></output><button id=home>☰</button><button id=turn>⇄</button><button id=lang>EN</button><button id=tune>⚙</button><button hidden id=backDeck>↶ C</button><button id=retry>↻ R</button></header>
 <aside id=msg></aside>
-<footer><button data-k=a>◀</button><button data-k=d>▶</button><span></span><button data-k=e id=jump></button><button data-k=s id=stopper></button><button data-k=w class=gas id=gas></button></footer>
+<button hidden id=again></button><footer><div><button data-k=e id=jump></button><button data-k=a>◀</button><button data-k=d>▶</button></div><div><button data-k=s id=stopper></button><button data-k=w class=gas id=gas></button></div></footer>
 <section hidden id=panel><label id=l1></label><input id=spring type=range min=60 max=260 value=96><label id=l2></label><input id=damp type=range min=3 max=24 value=7><label id=l3></label><input id=gravity type=range min=600 max=1800 value=1150><button id=ok>OK</button></section>
 <main hidden id=lobby></main><script>
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
@@ -52,12 +82,297 @@ function labels(){
 labels()
 tune.onclick=ok.onclick=()=>panel.hidden=!panel.hidden
 let checkpoint=0,steady=0,sparks=[]
+function deviceMode(w,h,touch,preference){
+ if(preference&&preference!=='auto')return preference
+ return !touch?'desktop':min(w,h)>=600?'tablet':'phone'
+}
+function fitControls(){
+ const touch=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches
+ const mode=deviceMode(innerWidth,innerHeight,touch,db.controls)
+ for(const k of ['desktop','phone','tablet'])document.body.classList.toggle(k,k===mode)
+ document.body.classList.toggle('portrait',innerHeight>innerWidth)
+ document.body.style.setProperty('--reach',(db.reach??16)+'vh')
+ retry.textContent='↻ '+tr('Uudestaan','Retry')+(mode==='desktop'?' · R':'')
+ again.textContent='↻ '+tr('Yritä uudelleen','Try again')
+ jump.textContent=tr('Hyppy','Jump')
+ if(menuMode==='editor')paint()
+}
+function controlOptions(){
+ return '<h2>'+tr('Ohjaus','Controls')+'</h2><div id="controls">'+['auto','phone','tablet','desktop'].map((m,j)=>btn("controlSet('"+m+"')",(en?['Auto','Phone','Tablet','Keyboard']:['Automaattinen','Puhelin','Tabletti','Näppäimistö'])[j],(db.controls||'auto')===m?'sel':'')).join('')+'</div><p>'+tr('Tabletin painikkeiden korkeus','Tablet control height')+'</p>'+[6,16,28].map((n,j)=>btn('controlSet(null,'+n+')',(en?['Low','Middle','High']:['Alhaalla','Keskellä','Ylhäällä'])[j],(db.reach??16)===n?'sel':'')).join(' ')
+}
+function controlSet(m,n){if(m)db.controls=m;else db.reach=n;save();show('controls')}
+if(typeof window!=='undefined'){
+ window.addEventListener('resize',fitControls)
+ again.onclick=()=>{if(!menuMode)retryRun()}
+}
+const kit=[
+ ['move','Siirrä','Move'],['pan','Vieritä','Pan'],['pen','Piirrä maasto','Draw terrain'],['deck','Taso','Platform'],['ramp','Ramppi','Ramp'],['bridge','Köysisilta','Rope bridge'],['lift','Hissi','Lift'],['spring','Ponnahdus','Spring'],['rock','Kivi','Rock'],['log','Tukki','Log'],['swing','Keinu','Swing'],['tilt','Keinulauta','Seesaw'],['spin','Roottori','Rotor'],['fan','Tuuletin','Fan'],['mag','Magneetti','Magnet'],['boom','Tynnyri','Barrel'],['coin','Kolikko','Coin'],['rare','Timantti','Diamond'],['gear','Hammasratas','Gear'],['end','Maali','Finish'],['erase','Poista','Erase']]
+const symbols={coin:'●',rare:'◆',gear:'⚙',end:'⚑',fan:'⇈',mag:'U',boom:'!',spin:'✳'}
+const vault='flex.studio.v1'
+let course,pen='deck',zoom=.5,origin=[-230,-540],undo=[],drag=null,items=[],flagIndex=0,editId='',library=[],lastDraft=null
+function example(){
+ return {name:tr('Oma rata','My track'),zone:0,parts:[['ramp',690,-75,1130,-150],['deck',1220,-240,1770,-240],['coin',320,-80],['rare',900,-280],['gear',1360,-435],['end',1630,-240]]}
+}
+function validTrack(obj){
+ if(!obj||typeof obj.name!=='string'||obj.name.length>42||!Number.isInteger(obj.zone)||obj.zone<0||obj.zone>4||!Array.isArray(obj.parts)||obj.parts.length>150)return false
+ return obj.parts.every(p=>Array.isArray(p)&&kit.slice(2,-1).some(k=>k[0]===p[0])&&p.length>=3&&p.length<=321&&p.length%2===1&&p.slice(1).every(v=>Number.isFinite(v)&&Math.abs(v)<=16000)&&
+ (symbols[p[0]]?p.length===3:p.length>=5&&p[p.length-2]-p[1]<=2400&&p.slice(3).every((n,i)=>i%2||n>p[i+1])))
+}
+function readVault(){
+ try{library=JSON.parse(localStorage.getItem(vault)||'[]').filter(e=>validTrack(e.track)&&typeof e.id==='string')}catch{library=[]}
+}
+function trackCode(){
+ const bytes=new TextEncoder().encode(JSON.stringify(course))
+ return btoa(Array.from(bytes,n=>String.fromCharCode(n)).join('')).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
+}
+function incoming(){
+ if(typeof location==='undefined'||!location.hash.startsWith('#track='))return false
+ try{
+  const raw=location.hash.slice(7)
+  if(raw.length>90000)throw Error()
+  const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.replaceAll('-','+').replaceAll('_','/')),q=>q.charCodeAt(0))))
+  if(!validTrack(data))throw Error()
+  openCourse(data);return true
+ }catch{return false}
+}
+function openCourse(data,id=''){
+ course=JSON.parse(JSON.stringify(data));editId=id;undo=[];drag=null;pen='deck'
+ show('editor');fitMap()
+}
+function tip(t){document.getElementById('tip').textContent=t}
+function editorPage(){
+ readVault()
+ if(!course){
+  try{const a=JSON.parse(localStorage.getItem(vault+'.draft'));if(a&&validTrack(a.track)){course=a.track;editId=a.id}}catch{}
+  course??=example()
+ }
+ lobby.innerHTML='<nav>'+btn("show(\'title\')",'← '+tr('Alku','Home'))+'<input maxlength="42" id="trackName" aria-label="Track name"><select id="theme"></select>'+btn("fresh()",tr('Uusi','New'))+btn('saveTrack()',tr('Tallenna','Save'))+'<select id="files"></select>'+btn('shareTrack()',tr('Jaa','Share'))+btn('exportTrack()','↓ JSON')+'<input hidden type="file" id="upload" accept=".json">'+btn("document.getElementById(\'upload\').click()",'↑ JSON')+'<span></span>'+btn('trial()',tr('▶ Koeajo','▶ Test ride'),'gas')+'</nav><nav><select id="paletteSelect"></select>'+btn('undoChange()','↶ '+tr('Kumoa','Undo'))+btn('zoomBy(.78)','−')+btn('zoomBy(1.28)','+')+btn('fitMap()','⊡ '+tr('Sovita','Fit'))+'<span></span></nav><canvas id="board"></canvas><div id="tip"></div><input hidden readonly class="sharebox" id="linkText">'
+ const by=id=>document.getElementById(id)
+ by('trackName').value=course.name
+ by('trackName').oninput=e=>{course.name=e.target.value;draft()}
+ worlds.forEach((w,i)=>by('theme').add(new Option(word(w),i)))
+ by('theme').value=course.zone;by('theme').onchange=e=>{course.zone=+e.target.value;draft();paint()}
+ const files=by('files')
+ files.add(new Option(tr('Avaa tallennus','Open saved track'),-1))
+ library.forEach((f,i)=>files.add(new Option(f.track.name,i)))
+ files.onchange=()=>{if(+files.value>=0)openCourse(library[+files.value].track,library[+files.value].id)}
+ kit.forEach(k=>by('paletteSelect').add(new Option(k[en?2:1],k[0])))
+ by('paletteSelect').value=pen;by('paletteSelect').onchange=e=>{pen=e.target.value;helpTool()}
+ by('upload').onchange=async e=>{
+  try{const file=e.target.files[0];if(!file||file.size>100000)throw Error()
+   const obj=JSON.parse(await file.text());if(!validTrack(obj))throw Error();openCourse(obj)
+  }catch{tip(tr('Virheellinen ratatiedosto','Invalid track file'))}
+ }
+ const board=by('board')
+ board.onpointerdown=beginStroke;board.onpointermove=moveStroke
+ board.onpointerup=endStroke;board.onpointercancel=()=>{drag=null;paint()}
+ board.onwheel=e=>{e.preventDefault();zoomBy(e.deltaY>0?.88:1.13)}
+ helpTool();paint()
+}
+function helpTool(){
+ tip(pen==='end'?tr('Napauta maali ajotasolle.','Tap a platform for the finish.'):tr('Vedä taso tai napauta lisätäksesi. Siirrä siirtää osia, Vieritä siirtää näkymää. Lähtö on kiinteä.','Drag or tap to place. Move edits objects, Pan moves the view. Start is fixed.'))
+}
+function fresh(){openCourse({name:tr('Uusi rata','New track'),zone:0,parts:[]});draft()}
+function draft(){try{localStorage.setItem(vault+'.draft',JSON.stringify({track:course,id:editId}))}catch{tip(tr('Tallennustila täynnä','Storage full'))}}
+function saveTrack(){
+ if(!validTrack(course)||!course.name.trim())return tip(tr('Tarkista radan nimi ja osat','Check name and parts'))
+ const prior=library.find(e=>e.id===editId)
+ if(!prior||prior.track.name!==course.name)editId=String(Date.now())
+ const list=[{track:course,id:editId},...library.filter(e=>e.id!==editId)]
+ try{localStorage.setItem(vault,JSON.stringify(list));draft();editorPage();tip(tr('Tallennettu selaimeen · uusi nimi tallentaa kopion','Saved locally · rename to save a copy'))}catch{tip(tr('Tallennus epäonnistui','Save failed'))}
+}
+function exportTrack(){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(course)],{type:'application/json'}));a.download='flex-track.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+async function shareTrack(){
+ const field=document.getElementById('linkText'),url=location.href.split('#')[0]+'#track='+trackCode()
+ if(url.length>7500){exportTrack();return tip(tr('Pitkä rata ladattiin JSON-tiedostona.','Large track exported as JSON.'))}
+ field.hidden=false;field.value=url;field.select()
+ try{await navigator.clipboard.writeText(url);tip(tr('Linkki kopioitu','Link copied'))}catch{tip(tr('Kopioi valittu linkki','Copy the selected link'))}
+}
+function boardSize(){const el=document.getElementById('board');return [el.clientWidth,el.clientHeight]}
+function zoomBy(n){
+ const [w,h]=boardSize(),next=max(.025,min(2,zoom*n))
+ origin=[origin[0]+w/2*(1/zoom-1/next),origin[1]+h/2*(1/zoom-1/next)];zoom=next;paint()
+}
+function fitMap(){
+ let l=-200,r=800,t=-370,b=160
+ for(const p of course.parts)for(let k=1;k<p.length;k+=2){l=min(l,p[k]-120);r=max(r,p[k]+120);t=min(t,p[k+1]-160);b=max(b,p[k+1]+100)}
+ const [w,h]=boardSize();zoom=min(w/(r-l),h/(b-t),1.2);origin=[(l+r-w/zoom)/2,(t+b-h/zoom)/2];paint()
+}
+function toPoint(e){
+ const rect=e.currentTarget.getBoundingClientRect()
+ return [e.clientX-rect.left,e.clientY-rect.top].map((n,i)=>Math.round((origin[i]+n/zoom)/10)*10)
+}
+function hitPart(X,Y){
+ let found=-1,best=24/zoom
+ course.parts.forEach((p,i)=>{
+  if(p.length===3){let dist=Math.hypot(X-p[1],Y-p[2]);if(dist<best){best=dist;found=i}}
+  for(let k=3;k<p.length;k+=2){
+   const dx=p[k]-p[k-2],dy=p[k+1]-p[k-1],t=max(0,min(1,((X-p[k-2])*dx+(Y-p[k-1])*dy)/(dx*dx+dy*dy)))
+   const dist=Math.hypot(X-p[k-2]-dx*t,Y-p[k-1]-dy*t)
+   if(dist<best){best=dist;found=i}
+  }
+ });return found
+}
+function remember(){undo.push(JSON.stringify(course.parts));if(undo.length>50)undo.shift()}
+function undoChange(){if(undo.length){course.parts=JSON.parse(undo.pop());draft();paint()}}
+function beginStroke(e){
+ if(drag)return
+ e.currentTarget.setPointerCapture(e.pointerId)
+ const [X,Y]=toPoint(e),i=hitPart(X,Y)
+ if(pen==='erase'){if(i>=0){remember();course.parts.splice(i,1);draft();paint()}return}
+ if(pen==='move'&&i<0)return
+ drag={id:e.pointerId,X,Y,i,ox:e.clientX,oy:e.clientY,view:origin.slice(),path:[[X,Y]]};moveStroke(e)
+}
+function moveStroke(e){
+ if(!drag||drag.id!==e.pointerId)return
+ const {X,Y,view,ox,oy,i}=drag,[A,B]=toPoint(e)
+ if(pen==='pan')origin=[view[0]-(e.clientX-ox)/zoom,view[1]-(e.clientY-oy)/zoom]
+ else if(pen==='move')drag.part=course.parts[i].map((v,j)=>j===0?v:v+(j%2?A-X:B-Y))
+ else if(symbols[pen])drag.part=[pen,A,B]
+ else{
+  let l=min(A,X),r=max(A,X),y1=A<X?B:Y,y2=A<X?Y:B
+  if(r-l<50){l=X;r=X+(['rock','log'].includes(pen)?120:420);y1=Y;y2=pen==='ramp'?Y-100:Y}
+  if(pen==='pen'&&Math.abs(A-X)>=50){
+   const path=drag.path
+   if(path.length<156&&(A-path.at(-1)[0])*Math.sign(A-X)>=15)path.push([A,B])
+   drag.part=[pen,...path.slice().sort((a,b)=>a[0]-b[0]).flat()]
+  }else if(['rock','log','bridge'].includes(pen)){
+   const pts=[pen]
+   for(let j=0;j<=12;j++)pts.push(Math.round(l+(r-l)*j/12),Math.round(y1+(y2-y1)*j/12+sin(PI*j/12)*(pen==='bridge'?55:pen==='rock'?-55:-28)))
+   drag.part=pts
+  }else drag.part=[pen,l,y1,r,y2]
+ }
+ paint()
+}
+function endStroke(e){
+ if(!drag||drag.id!==e.pointerId)return
+ moveStroke(e)
+ if(drag.part){
+  const next=course.parts.slice()
+  if(pen==='move')next[drag.i]=drag.part
+  else{
+   if(['gear','end'].includes(pen)){let i=next.findIndex(q=>q[0]===pen);if(i>=0)next.splice(i,1)}
+   next.push(drag.part)
+  }
+  if(validTrack({...course,parts:next})){remember();course.parts=next;draft()}
+  else tip(tr('Liian pitkä osa tai liian monta osaa','Section too long or object limit reached'))
+ }
+ drag=null;paint()
+}
+function paint(){
+ const el=document.getElementById('board');if(!el)return
+ const [w,h]=boardSize(),d=min(2,devicePixelRatio)
+ el.width=w*d;el.height=h*d
+ const ctx=el.getContext('2d')
+ ctx.scale(d,d);ctx.scale(zoom,zoom);ctx.translate(-origin[0],-origin[1])
+ const [l,t]=origin,r=l+w/zoom,b=t+h/zoom,grid=zoom<.15?500:100
+ ctx.strokeStyle='#ffffff18';ctx.lineWidth=1/zoom;ctx.beginPath()
+ for(let p=Math.ceil(l/grid)*grid;p<r;p+=grid){ctx.moveTo(p,t);ctx.lineTo(p,b)}
+ for(let p=Math.ceil(t/grid)*grid;p<b;p+=grid){ctx.moveTo(l,p);ctx.lineTo(r,p)}
+ ctx.stroke()
+ ctx.fillStyle='#0a1121';ctx.beginPath();ctx.moveTo(l,b)
+ for(let p=l;p<=r+12;p+=12)ctx.lineTo(p,customGround(p))
+ ctx.lineTo(r,b);ctx.fill()
+ ctx.strokeStyle='#92abc6';ctx.stroke()
+ ctx.fillStyle='#fff';ctx.font='bold '+14/zoom+'px system-ui';ctx.fillText(tr('LÄHTÖ →','START →'),0,-46)
+ ctx.lineCap='round'
+ function plot(p,active){
+  const [kind,X,Y]=p
+  if(symbols[kind]){
+   ctx.fillStyle=active?'white':kind==='coin'||kind==='gear'?'#ffcd42':kind==='boom'?'#ff5949':'#6ffaff'
+   ctx.font='bold '+max(30,22/zoom)+'px system-ui';ctx.textAlign='center';ctx.fillText(symbols[kind],X,Y);return
+  }
+  ctx.beginPath();for(let j=1;j<p.length;j+=2)ctx.lineTo(p[j],p[j+1])
+  ctx.lineWidth=max(7/zoom,14);ctx.strokeStyle=active?'#fff':worlds[course.zone][8];ctx.stroke()
+  ctx.font='bold '+12/zoom+'px system-ui';ctx.fillStyle=ice;ctx.textAlign='center';ctx.fillText(kit.find(k=>k[0]===kind)[en?2:1],(X+p.at(-2))/2,(Y+p.at(-1))/2-14/zoom)
+ }
+ course.parts.forEach((p,i)=>{if(pen!=='move'||drag?.i!==i)plot(p,false)})
+ if(drag?.part)plot(drag.part,true)
+}
+function customGround(p){return p<620?0:min(1,(p-620)/340)*128}
+function customDeck(p){
+ const l=p[1],r=p.at(-2),n=Math.ceil(r-l),road=new Float32Array(n+1)
+ let j=3
+ for(let k=0;k<=n;k++){
+  const q=min(r,l+k)
+  while(j<p.length-2&&q>p[j])j+=2
+  road[k]=p[j-1]+(p[j+1]-p[j-1])*(q-p[j-2])/(p[j]-p[j-2])
+ }
+ const s={l,r,y:min(...road),d:1,code:'A',kind:p[0],road}
+ cacheFloor(s,road,n)
+ if(p[0]==='lift')s.lift=true
+ if(p[0]==='spring')s.pad=(l+r)/2
+ return s
+}
+function customBuild(){
+ decks=[{l:-140,r:620,y:0,d:1,code:'0'}];loot=[];items=[];gearX=gearY=Infinity
+ let flag=null
+ for(const p of course.parts){
+  const [type,X,Y]=p
+  if(type==='end')flag=p
+  else if(type==='gear'){gearX=X;gearY=Y}
+  else if(type==='coin'||type==='rare')loot.push([X,Y,type==='rare'])
+  else if(symbols[type])items.push({type,X,Y})
+  else decks.push(customDeck(p))
+ }
+ if(!flag)return false
+ endX=flag[1];flagIndex=0;finishY=customGround(endX)
+ decks.forEach((s,j)=>{
+  if(j&&endX>=s.l&&endX<=s.r&&Math.abs(surface(s,endX)-flag[2])<Math.abs(finishY-flag[2])){flagIndex=j;finishY=surface(s,endX)}
+ })
+ if(Math.abs(finishY-flag[2])>115||endX<140&&endX> -140&&!flagIndex)return false
+ total=loot.length;goal=0
+ worldLeft=min(endX,...decks.map(s=>s.l),...loot.map(p=>p[0]),...items.map(t=>t.X),gearX)-200
+ worldRight=max(endX,...decks.map(s=>s.r),...loot.map(p=>p[0]),...items.map(t=>t.X),Number.isFinite(gearX)?gearX:0)+200
+ return true
+}
+function trial(){
+ if(!validTrack(course))return tip(tr('Tarkista radan osat','Check the track'))
+ draft();game=7;level=course.zone*10;practice=false;tune.hidden=true
+ if(!build())return tip(tr('Sijoita maali radan pinnalle lähtöpaikan ulkopuolelle.','Put the finish on a surface away from the start.'))
+ reset();show('')
+}
+function machinery(){
+ const s=decks[flagIndex]
+ if(s&&flagIndex)finishY=surface(s,endX)
+ for(const q of decks){
+  if(q.kind==='swing'||q.kind==='tilt'){
+   const mid=(q.l+q.r)/2,target=q.kind==='swing'?.18*sin(time*2.7):decks[stage]===q?max(-.24,min(.24,(x-mid)*.0015)):0
+   q.tilt=(q.tilt||0)+(target-(q.tilt||0))*.045
+  }
+ }
+ for(const item of items){
+  const {type,X,Y}=item,dx=x-X,dy=y-Y,d=Math.hypot(dx,dy)
+  if(type==='fan'&&Math.abs(dx)<92&&dy<55&&dy> -365){
+   u-=2250*dt;for(const t of wheels)t.s-=2250*dt
+  }
+  if(type==='mag'&&d<245){u-=dy*dt*9;v-=dx*dt*9}
+  if(type==='boom'&&!item.used&&d<85){
+   item.used=true;burst(X,Y,'#ff5220');effect(7,.5);u=-710;v+=Math.sign(dx||1)*170
+   for(const t of wheels)t.s=-710
+  }
+  if(type==='spin'&&Math.abs(dy*cos(time*2)-dx*sin(time*2))<43&&d<130&&time>(item.next||0)){
+   u-=320;v+=dx>0?215:-215;w+=3;item.next=time+.32
+  }
+ }
+}
+function drawItems(){
+ for(const {type,X,Y,used} of items){
+  if(used)continue
+  if(type==='spin')path('#ff744a',18,X-105*cos(time*2),Y-105*sin(time*2),X+105*cos(time*2),Y+105*sin(time*2))
+  if(type==='fan')for(let i=0;i<4;i++){const h=Y-(i*80+time*250)%320;path('#94ffff77',5,X-20,h,X,h-16,X+20,h)}
+  dot(X,Y,29,ink);dot(X,Y,24,type==='boom'?'#ff6339':'#4b98d3')
+  g.textAlign='center';g.fillStyle=ice;g.font='bold 30px system-ui';g.fillText(symbols[type],X,Y+10)
+ }
+}
 function rewind(){
- if(menuMode||!checkpoint||![0,4].includes(game))return
+ if(menuMode||!checkpoint||![0,4,7].includes(game))return
  const s=decks[checkpoint]
  stage=checkpoint;x=(s.l+s.r)/2;dir=s.d;y=camY=surface(s,x)-79
  v=u=w=a=lean=charge=combo=flight=boostDelay=steady=0
- cling=null;state='';time+=3;previousContact=2
+ again.hidden=true;cling=null;state='';time+=3;previousContact=2
  for(const t of wheels){t.z=tireFloor(s,x+t.side);t.s=0}
  sparks=[]
 }
@@ -65,6 +380,7 @@ function burst(px,py,col){
  for(let j=0;j<10;j++)sparks.push({x:px,y:py,v:cos(j*2.4)*123,u:sin(j*2.4)*113-68,t:.42,col})
 }
 function reset(inRace=true){
+ again.hidden=true;Object.keys(keys).forEach(k=>keys[k]=0);if(game===7)customBuild()
  checkpoint=steady=0;sparks=[];resetMode(inRace)
  dir=1;look=.34;x=v=u=a=w=charge=lean=time=0;y=-78;state=''
  wheels=[-bike[3],bike[3]].map(side=>({side,z:-32.1,s:0}))
@@ -80,6 +396,7 @@ function reverseBike(){
 }
 turn.onclick=reverseBike
 onkeydown=e=>{
+ if(menuMode==='editor'){if(e.key==='Escape')show('title');return}
  if(e.key==='Escape'){pause();return}
  if(menuMode){if(e.target.tagName==='BUTTON')return;if(e.key==='Enter'&&menuMode==='result'&&!e.repeat)game?retryMode():start(min(level+1,49));return}
  if(key(e)==='g'&&!e.repeat){db.hideGhost=!db.hideGhost;save();return}
@@ -91,8 +408,8 @@ onkeydown=e=>{
 onkeyup=e=>keys[key(e)]=0
 onblur=()=>{Object.keys(keys).forEach(k=>keys[k]=0);if(!menuMode&&!state)show('pause')}
 for(const b of document.querySelectorAll('[data-k]')){
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1}
- b.onlostpointercapture=()=>keys[b.dataset.k]=0
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);b.classList.add('down');keys[b.dataset.k]=1}
+ b.onpointercancel=b.onlostpointercapture=b.onpointerup=()=>{b.classList.remove('down');keys[b.dataset.k]=0}
 }
 const worlds=[
  ['Metsäharjut','Forest Hills','#444882','#fc968e','#ffde91','#925a7e','#53446a','#283453','#b4ed64','Harjut ja metsäpolut','Rolling woodland trails'],
@@ -164,11 +481,12 @@ function prepare(){
 }
 prepare()
 function award(i){
+ if(game===7)return
  if(db.awards[i])return
  db.awards[i]=true;notice='★ '+word(badges[i]);noticeUntil=performance.now()+2400;save()
 }
 function newRun(){
- if(hasCareer){try{for(const k of Object.keys(localStorage))if(k.startsWith('flex.ghost.'+db.slot+'.'))localStorage.removeItem(k)}catch{};db={cash:0,bike:0,owned:{0:Array(10).fill(0)},records:{},last:0,en,silent:db.silent,quiet:db.quiet,slot:String(Date.now())}}
+ if(hasCareer){try{for(const k of Object.keys(localStorage))if(k.startsWith('flex.ghost.'+db.slot+'.'))localStorage.removeItem(k)}catch{};db={cash:0,bike:0,owned:{0:Array(10).fill(0)},records:{},last:0,en,controls:db.controls,reach:db.reach,silent:db.silent,quiet:db.quiet,slot:String(Date.now())}}
  prepare();db.started=hasCareer=true;wanted=browse=selected=level=game=0;save();show('map')
 }
 function resumeCareer(){
@@ -192,7 +510,8 @@ function landingPage(mode){
   if(hasCareer)ui+=btn('resumeCareer()',tr('Jatka  ·  ','Continue  ·  ')+word(tracks[db.last])+' →','gas')
   ui+=btn(hasCareer?"show('confirm')":"newRun()",tr('Uusi peli','New game'),hasCareer?'':'gas')
   ui+=btn("show('modes')",tr('Pelimuodot','Game modes'))+btn("show('badges')",tr('Saavutukset','Achievements')+'　'+Object.keys(db.awards).length+'/'+badges.length)
-  ui+='<nav>'+btn('swap()',en?'FI':'EN')+btn("toggleAudio('silent')",'♫ '+(db.silent?'○':'●'))+btn("toggleAudio('quiet')",tr('Äänet ','Sound ')+(db.quiet?'○':'●'))+'<small>v0.7.1</small></nav>'
+  ui+=btn("show('editor')",tr('Kenttäeditori','Track editor'))+btn("show('controls')",tr('Ohjaus','Controls'))
+  ui+='<nav>'+btn('swap()',en?'FI':'EN')+btn("toggleAudio('silent')",'♫ '+(db.silent?'○':'●'))+btn("toggleAudio('quiet')",tr('Äänet ','Sound ')+(db.quiet?'○':'●'))+'<small>v0.8</small></nav>'
  }
  lobby.innerHTML=ui+(!disk?'<p>'+tr('Tallennus ei käytössä','Saving unavailable')+'</p>':'')+'</div>';lobby.scrollTop=0;return true
 }
@@ -204,7 +523,7 @@ function subMenu(mode){
 function ghostKey(){return 'flex.ghost.'+db.slot+'.'+(game===6?'day.'+day:level)}
 function resetMode(inRace){
  jumps=wheelie=0
- if(inRace){
+ if(inRace&&game!==7){
   db.tries??={};db.tries[level]=(db.tries[level]||0)+1
   if(db.tries[level]>=100)award(15)
  }
@@ -298,6 +617,9 @@ function sculpt(s,j,difficulty,route){
   const safe=s.code==='T'||route[j+1]==='T'||s.code==='S'
   road[i]=s.y+h*amp*(safe?.18:s.shape>=4?.58:.86)
  }
+ cacheFloor(s,road,n)
+}
+function cacheFloor(s,road,n){
  s.road=road
  const floor=new Float32Array(n+61)
  for(let i=-30;i<=n+30;i++){
@@ -310,14 +632,15 @@ function sculpt(s,j,difficulty,route){
 function surface(s,p){
  if(!s.road)return s.y
  const t=max(0,min(s.r-s.l,p-s.l)),i=Math.floor(t)
- return (s.motion||0)+s.road[i]+((s.road[i+1]??s.road[i])-s.road[i])*(t-i)
+ return (s.motion||0)+(s.tilt||0)*(p-(s.l+s.r)/2)+s.road[i]+((s.road[i+1]??s.road[i])-s.road[i])*(t-i)
 }
 function tireFloor(s,p){
  const t=max(0,min(s.floor.length-1,p-s.l+30)),i=Math.floor(t)
- return (s.motion||0)+s.floor[i]+((s.floor[i+1]??s.floor[i])-s.floor[i])*(t-i)
+ return (s.motion||0)+(s.tilt||0)*(p-(s.l+s.r)/2)+s.floor[i]+((s.floor[i+1]??s.floor[i])-s.floor[i])*(t-i)
 }
 function build(){
  zone=Math.floor(level/10);palette=worlds[zone];ride=game===6?0:db.bike;bike=fleet[ride];up=game===6?Array(10).fill(0):db.owned[ride];mass=bike[6]-.014*up[2]
+ if(game===7)return customBuild()
  const rank=level%10,hard=rank+zone*.65
  const route=game===3?'AABA':game===4?'ABSCATN':game===2?'ASASAA':layouts[level]
  decks=[{l:-140,r:620,y:0,d:1,code:'0'}];loot=[[205,-80],[420,-81]]
@@ -346,7 +669,7 @@ function build(){
  total=loot.length;goal=Math.ceil(dist/265+route.length*1.6+4)
  worldLeft=min(...decks.map(s=>s.l))-200;worldRight=max(...decks.map(s=>s.r))+200
 }
-function ground(p){return p<620?(p>145&&p<475?-(9+level%5*4)*(1-cos((p-145)*2*PI/330)):0):Math.min(1,(p-620)/340)*128+18*(1-cos(max(0,p-620)/85))}
+function ground(p){if(game===7)return customGround(p);return p<620?(p>145&&p<475?-(9+level%5*4)*(1-cos((p-145)*2*PI/330)):0):Math.min(1,(p-620)/340)*128+18*(1-cos(max(0,p-620)/85))}
 function special(p){return zone>0&&stage>0&&Math.abs(p-(decks[stage].l+decks[stage].r)/2)<90}
 function support(px,z){
  let floor=limit(px,30),on=0
@@ -364,7 +687,7 @@ function helmet(){
 }
 function finish(){
  state='win'
- if(game===4||game===3||game===2)return
+ if(game===4||game===3||game===2||game===7)return
  if(game===6){storeGhost();award(9);highScore();return}
  if(game===5){streak++;if(streak>=3)award(10);highScore();return}
  storeGhost()
@@ -383,10 +706,19 @@ const btn=(action,title,cls='',disabled=false)=>'<button class="'+cls+'" onclick
 function show(mode){
  menuMode=mode;syncSound();Object.keys(keys).forEach(k=>keys[k]=0);panel.hidden=true
  lobby.hidden=!mode;document.body.classList.toggle('menu',!!mode)
+ if(typeof window!=='undefined'){
+  fitControls()
+  home.textContent=game===7?'✎':'☰'
+  home.title=game===7?tr('Palaa editoriin','Back to editor'):tr('Tauko','Pause')
+  for(const el of document.querySelectorAll('[data-k]'))el.classList.remove('down')
+ }
+ lobby.classList.toggle('workshop',mode==='editor')
  if(landingPage(mode))return
+ if(mode==='editor'){editorPage();return}
+ if(mode==='controls'){lobby.innerHTML='<article>'+btn("show('title')",tr('Alkuvalikko','Title'))+controlOptions()+'</article>';return}
  if(!mode){document.activeElement?.blur();return}
  const wallet='● '+db.cash
- let html='<nav><b>FLEX <i>RIDERS</i></b><small>0.7.1</small><span></span><strong>'+wallet+'</strong>'+btn('swap()',en?'FI':'EN')+'</nav>'
+ let html='<nav><b>FLEX <i>RIDERS</i></b><small>0.8</small><span></span><strong>'+wallet+'</strong>'+btn('swap()',en?'FI':'EN')+'</nav>'
  html+='<nav>'+btn("toggleAudio('silent')",tr('Musiikki','Music')+(db.silent?' ○':' ●'))+btn("toggleAudio('quiet')",tr('Äänet','Sounds')+(db.quiet?' ○':' ●'))+'</nav>'
  html+='<nav>'+btn("show('title')",tr('Alkuvalikko','Title'))+btn("show('modes')",tr('Pelimuodot','Modes'))+btn("show('badges')",tr('Saavutukset','Achievements'))+btn("toggleAudio('hideGhost')",tr('Haamu','Ghost')+' G '+(db.hideGhost?'○':'●'))+'</nav>'
  if(!disk)html+=tr('Tallennus ei käytössä','Storage unavailable')
@@ -419,8 +751,9 @@ function show(mode){
   }
   html+='<nav>'+btn('start('+wanted+')',tr('Aja','Ride')+' → '+word(tracks[wanted]),'gas')+'</nav>'
  }else{
-  html+='<h2>'+word(tracks[level])+' · '+(mode==='pause'?tr('Tauko','Pause'):practice?tr('Harjoittelu','Practice'):state==='crash'?tr('Ajo päättyi','Run over'):tr('Maali','Finish')+' '+(game?'':stars(record(level))))+'</h2><p>'+time.toFixed(2)+' / '+goal+' s　 ● '+(total-coins.size)+' / '+total+'　⚙ '+(+gear)+' / 1</p>'
-  if(game)html+='<h2>'+word(games[game])+' · '+recordText+'</h2>'
+  html+='<h2>'+(game===7?tr('Koeajo','Test ride'):word(tracks[level]))+' · '+(mode==='pause'?tr('Tauko','Pause'):practice?tr('Harjoittelu','Practice'):state==='crash'?tr('Ajo päättyi','Run over'):tr('Maali','Finish')+' '+(game?'':stars(record(level))))+'</h2><p>'+time.toFixed(2)+' / '+goal+' s　 ● '+(total-coins.size)+' / '+total+'　⚙ '+(+gear)+' / 1</p>'
+  if(game===7)html+='<h2 id="courseName"></h2>'+btn("show('editor')",tr('← Takaisin editoriin','← Back to editor'),'gas')
+  else if(game)html+='<h2>'+word(games[game])+' · '+recordText+'</h2>'
   if(game===5&&state==='win'&&level<49)html+=btn('start('+(level+1)+',false,5)',tr('Seuraava','Next'),'gas')
   if(mode==='result'&&!game){
    fleet.forEach((f,j)=>{if(j&&!db.owned[j]&&medals()===unlocks[j])html+='<p>✓ '+f[0]+tr(' ostettavissa autotallista',' available in the garage')+'</p>'})
@@ -429,9 +762,10 @@ function show(mode){
    wanted=min(level+1,49);if(level<49)html+=btn('start('+(level+1)+')',tr('Seuraava','Next')+' →','gas')
   }
   if(mode==='pause')html+=btn("show('')",tr('Jatka','Resume'),'gas')
-  html+=' '+btn('retryMode()',tr('Uudestaan','Retry'))+' '+map+' '+garage
+  html+=' '+btn('retryMode()',tr('↻ Yritä uudelleen','↻ Try again'),state==='crash'?'gas retryLarge':'')+' '+map+' '+garage
  }
  lobby.innerHTML='<article>'+html+'</article>';lobby.scrollTop=0
+ if(document.getElementById?.('courseName'))document.getElementById('courseName').textContent=course.name
  if(mode==='garage')document.querySelectorAll('.preview').forEach((el,j)=>{
   const ctx=el.getContext('2d'),wheelbase=fleet[j][3]
   ctx.translate(180,116);ctx.scale(1.42,1.42);ctx.lineCap='round'
@@ -451,7 +785,7 @@ function upgrade(j){
  if(arr[j]>=5||db.cash<price)return
  db.cash-=price;arr[j]++;award(6);save();show('garage')
 }
-function retryMode(){if(game===5||game===3)launch(game);else start(level,practice,game)}
+function retryMode(){if(game===7){trial();return}if(game===5||game===3)launch(game);else start(level,practice,game)}
 function start(i,p=false,m=p?4:0){
  if((m===0||m===1)&&!available(i))return
  game=m
@@ -486,8 +820,8 @@ const maps=tracks.map((_,n)=>{
  level=saved
  return {line,x:X(endX),y:Y(finishY)}
 })
-home.onclick=pause;lang.onclick=swap
-build();reset(false);show('title')
+home.onclick=()=>game===7?show('editor'):pause();lang.onclick=swap
+build();reset(false);if(!incoming())show('title')
 // Find the highest terrain contact under the whole circle, including the track stripe.
 function limit(px,r){
  let lo=-r,hi=r
@@ -512,6 +846,7 @@ function step(){
    y+=delta;for(const t of wheels)t.z+=delta
   }
  }
+ if(game===7)machinery()
  const tilt=(keys.d||0)-(keys.a||0)
  lean+=(tilt-lean)*.095
  if(v||keys.w||keys.e||tilt||time)time+=dt
@@ -589,7 +924,7 @@ function step(){
   const {floor}=support(x+axle(wheel.side),wheel.z)
   if(wheel.z>floor){wheel.z=floor;wheel.s=min(wheel.s,0)}
  }
- if([0,4].includes(game)&&contact===2&&stage>checkpoint&&Math.abs(a%(2*PI))<.55){
+ if([0,4,7].includes(game)&&contact===2&&stage>checkpoint&&Math.abs(a%(2*PI))<.55){
    if(++steady>8)checkpoint=stage
  }else steady=0
  if(typeof backDeck!=='undefined')backDeck.hidden=!checkpoint
@@ -598,13 +933,13 @@ function step(){
  previousContact=contact
  const [hx,hy]=helmet()
  if(hy>=limit(hx,16)||decks.slice(1).some(s=>hx>=s.l&&hx<=s.r&&(decks[stage]===s||wheels.some(t=>t.z<surface(s,hx)))&&oldHead[1]+16<=surface(s,oldHead[0])&&hy+16>surface(s,hx))){
-  state='crash';effect(7,.55);db.falls=(db.falls||0)+1;if(db.falls>=100)award(8);save()
+  state='crash';again.hidden=false;effect(7,.55);if(game!==7)db.falls=(db.falls||0)+1;if(db.falls>=100)award(8);save()
   if([2,3,5].includes(game)){highScore();show('result')}return
  }
  for(const p of coins)if(Math.hypot(x-p[0],y-p[1])<(p[2]?43:67)){coins.delete(p);burst(p[0],p[1],p[2]?'#62ffff':'#ffd350');effect(6,.36)}
  if(!gear&&Math.hypot(x-gearX,y-gearY)<46){gear=true;burst(gearX,gearY,'#ffe341');effect(6,.65)}
  if(game===2&&runClock>=60){state='win';highScore();return}
- if(![2,3,4].includes(game)&&stage===decks.length-1&&contact&&Math.abs(x-endX)<64&&Math.abs(y-finishY)<159)finish()
+ if(![2,3,4].includes(game)&&stage===(game===7?flagIndex:decks.length-1)&&contact&&Math.abs(x-endX)<64&&Math.abs(y-finishY)<159)finish()
 }
 function dot(X,Y,r,color){g.fillStyle=color;g.beginPath();g.arc(X,Y,r,0,7);g.fill()}
 function path(color,width,...pts){
@@ -778,6 +1113,7 @@ function scenery(W,H){
    }
    g.restore()
   }
+  if(game===7&&s.pad!=null)path('#4ff',8,s.pad-46,surface(s,s.pad-46),s.pad+46,surface(s,s.pad+46))
   if(s.next){
    const px=s.take-s.d*66,flip=s.d!==s.next
    path('#302335',5,px,h,px,h-74)
@@ -787,7 +1123,7 @@ function scenery(W,H){
    if(s.pad)for(let k=-40;k<=40;k+=16)path('#54ffff',6,s.pad+k-6,h,s.pad+k,h-7,s.pad+k+6,h)
   }
  }
- if(!gear){
+ if(!gear&&Number.isFinite(gearX)){
   g.save();g.translate(gearX,gearY);g.rotate(time)
   for(let i=0;i<8;i++){g.rotate(PI/4);g.fillStyle='#ffd352';g.fillRect(-3,-19,6,9)}
   dot(0,0,15,'#ffcf40');dot(0,0,7,ink);g.restore()
@@ -839,6 +1175,7 @@ function draw(){
  camY+=(y-camY)*.18
  g.save();g.translate(W*look-x,H*.62-camY);g.lineCap='round'
  scenery(W,H)
+ if(game===7)drawItems()
  for(const q of sparks)dot(q.x,q.y,q.t*9,q.col)
  if(clips[5]){
   clips[5].playbackRate=.72+Math.abs(v)/670+(keys.w?.24:0)
@@ -851,6 +1188,7 @@ function draw(){
  turn.textContent=dir>0?'⇄ →':'← ⇄'
  turn.title=tr('Vaihda suuntaa (välilyönti)','Turn around (Space)')
  hud.value=(practice?tr('Treeni','Practice'):'#'+(level+1))+'　● '+(total-coins.size)+'/'+total+(gear?' ⚙':'')+'　'+time.toFixed(1)+' / '+goal+' s'
+ if(game===7)hud.value='● '+(total-coins.size)+'/'+total+' · '+time.toFixed(1)+' s'
  if(game===2)hud.value=points+' pts · '+Math.ceil(60-runClock)+' s'
  if(game===3)hud.value=word(games[3])+' · '+points
  if(game===5)hud.value='♥ 1 · '+streak+' / 50'
@@ -859,7 +1197,7 @@ function draw(){
   g.fillStyle=ink;g.fillRect(W*.4,H*.16,W*.2,10)
   g.fillStyle=cling?'#54ffff':lime;g.fillRect(W*.4,H*.16,W*.2*(cling?1:charge),10)
  }
- msg.textContent=state==='crash'?tr('Kaatuminen · ↻ R','Crash · ↻ R'):cling?tr('Reunaote','Edge hold'):time?'':word(tracks[level])+'  /  '+tr('Lataa ja vapauta E','Hold and release E')
+ msg.textContent=state==='crash'?tr('Kaatuminen · ↻ R','Crash · ↻ R'):cling?tr('Reunaote','Edge hold'):time?'':(game===7?course.name:word(tracks[level]))+'  /  '+tr('Lataa ja vapauta E','Hold and release E')
  if(performance.now()<noticeUntil&&!state)msg.textContent=notice
  if(state==='win'&&!menuMode)show('result')
 }
@@ -867,6 +1205,7 @@ draw();let last=performance.now(),acc=0
 function frame(t){acc+=min(.08,(t-last)/1000);last=t;if(menuMode){acc=0;requestAnimationFrame(frame);return}while(acc>=dt){step();acc-=dt}draw();requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script>
+
 
 
 
