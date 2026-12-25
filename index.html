@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.12</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.13</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -109,7 +109,7 @@ footer button.down{transform:translateY(3px);filter:brightness(1.3);box-shadow:n
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
-const version='0.8.12'
+const version='0.8.13'
 const clips=[]
 let backgrounded=false
 function inactive(){return backgrounded||document.hidden}
@@ -675,11 +675,19 @@ const tracks=[
 'Hiillos|Embers|abghefdchbg','Tuhkasade|Ashfall|gDedhcUfhbge','Kraatteri|Crater|DDhgcbUdefUh','Kuumat lähteet|Hot springs|dhfcghebhgfa','Magmavirta|Magma flow|UhhDgeghcdefg','Laavaputki|Lava tube|DhdghUefbghcf','Palava silta|Burning bridge|UefhbgDhdcegfh','Tulilinja|Fire line|fhUdhgeDfhgbce','Viimeinen nousu|Last ascent|UUghdebghDfDfhg','Painovoiman loppu|Gravity’s end|dhgUfhegbDhcUfgDheg']
 .map(s=>s.split('|'))
 const fleet=[
- ['Rookie 50','#ff5220',0,58,1,1,1,1,1,1,'Tasapainoinen','Balanced'],
- ['Hornet 85','#ffcb20',650,54,1.04,1.18,.88,.96,.96,.96,'Kevyt ja ketterä','Light and agile'],
- ['Titan 125','#28caff',1200,63,1.29,.83,1.14,1.18,1.1,1.15,'Vakaa mäkikone','Stable hill climber'],
- ['Phantom X','#d47aff',1800,57,1.1,1.06,.94,1,.81,1.02,'Pitkä jousto','Long travel'],
- ['Apex R','#51f7a2',2600,60,1.32,1.04,.98,1.16,1.06,1.1,'Kilpamoottori','Race engine']]
+ ['Rookie 50','#ff5220',0,58,.93,1,1,1,1,1,'Tasainen yleismopo, maltillinen huippunopeus','Predictable all-rounder with modest top speed',405,680],
+ ['Hornet 85','#ffcb20',650,54,.91,1.15,.86,1.09,.98,1,'Kevyt ja ketterä käännöksissä, hitain suorilla','Light and nimble in turns, slowest on straights',364,690],
+ ['Titan 125','#28caff',1200,63,1.32,.91,1.19,1.15,1.1,1.2,'Vahva mäkipito ja vakaa runko, matala hyppy','Strong hill grip and stable frame, low jump',510,663],
+ ['Phantom X','#d47aff',1800,57,.95,1.02,.96,.93,.84,.97,'Korkein hyppy ja pehmeä jousitus, pitkä ilmalento','Highest jump and soft suspension, long airtime',427,728],
+ ['Apex R','#51f7a2',2600,60,1.29,.94,1.12,1,1.08,1.01,'Nopein suorilla, kääntyy raskaasti ja hyppää matalalle','Fastest on straights, heavy in turns with a low jump',590,658]]
+function performanceStats(id,levels){
+ const b=fleet[id],u=levels||Array(10).fill(0),weight=b[6]-.021*u[2]
+ return {weight,cap:b[12]+26*u[0],jump:b[13]*(1+.016*u[4])/Math.pow(weight,.24),handling:b[5]*(1+.054*u[8])/weight}
+}
+function handlingInfo(id){
+ const p=performanceStats(id,db.owned[id])
+ return [tr('Huippunopeus','Top speed'),tr('Ketteryys','Handling'),tr('Hyppykorkeus','Jump height'),tr('Massa','Mass')].map((label,i)=>label+' '+Math.round([p.cap/405,p.handling,(p.jump/680)**2,p.weight][i]*100)).join(' · ')
+}
 const parts=[['Moottori','Engine'],['Välitys','Gearing'],['Kevennys','Weight reduction'],['Etuhaarukka','Front fork'],['Takajousi','Rear spring'],['Vaimennus','Damping'],['Renkaat','Tires'],['Jarrut','Brakes'],['Ketteryys','Handling'],['Vauhtipyörä','Flywheel']]
 const saveKey='flex.career.06'
 let db={cash:0,bike:0,owned:{0:Array(10).fill(0)},records:{},last:0,en:false},disk=true
@@ -694,21 +702,8 @@ en=db.en;labels()
 let level=db.last,zone=0,browse=Math.floor(level/10),selected=db.bike,menuMode='map',road,endX,total,goal,gear,gearX,reward,bike,up,mass,palette,practice=false
 const word=item=>item[+en],record=i=>db.records[i]||{},cleared=i=>!!record(i).best||!!db.unlocked?.includes(i)
 const unlocks=[0,5,14,24,34]
-const specialties=[['Käsittely','Handling',8,9],['Vetovoima','Drive',0,1],['Jousto','Travel',3,4],['Pito','Grip',6,7],['Massa ja vaimennus','Weight and damping',2,5]]
-const basePoints=[[0,0,0,0,0],[7,4,4,3,6],[5,14,7,10,6],[12,10,20,11,15],[19,23,17,21,18]]
 const medals=()=>tracks.reduce((n,_,i)=>n+Number(cleared(i)),0)
-const typeFor=i=>[0,1,2,3,4][(Math.floor(i/10)+(i%10===8?1:i%10===9?2:0))%5]
-const need=i=>i<5?0:1+Math.floor((i-5)*.64)+(i%10===9?1:0)
-function rating(i,id=db.bike){
- const t=typeFor(i),a=db.owned[id]||Array(10).fill(0)
- return basePoints[id][t]+a.reduce((n,b)=>n+b,0)+a[specialties[t][2]]+a[specialties[t][3]]
-}
-const eligible=i=>rating(i)>=need(i)
-let wanted=db.last
-function summary(i,id){
- const t=specialties[typeFor(i)]
- return '#'+(i+1)+' · '+word(t)+' '+rating(i,id)+' / '+need(i)+' · '+word(parts[t[2]])+' +2 · '+word(parts[t[3]])+' +2'+'<br>'+tr('Viritystasot','Upgrade levels')+' '+tuning(id)+' · '+targets(i,id)+'<br>'+tr('🔒 +N = osta vielä N osatasoa tähän mopoon.','🔒 +N = buy N more upgrade levels for this bike.')
-}
+let wanted=db.last,rideStats
 const games=[
  ['Ura','Career','50 rataa · autotalli ja palkinnot','50 tracks · garage and rewards'],
  ['Aika-ajo','Time Attack','Oma ennätys vastassa · ei palautuksia','Race your best · no recovery'],
@@ -765,10 +760,10 @@ function landingPage(mode){
 }
 function subMenu(mode){
  if(mode==='badges')return '<h2>'+tr('Saavutukset','Achievements')+'</h2><div class="cards">'+badges.map((b,i)=>'<div class="badge">'+(db.awards[i]?'★ ':'☆ ')+word(b)+'</div>').join('')+'</div>'
- if(mode==='clock')return '<h2>'+tr('Aika-ajo','Time Attack')+'</h2><div class="grid">'+tracks.map((t,i)=>btn('start('+i+',false,1)',(i+1)+' · '+word(t)+'<small>'+(record(i).clock||record(i).best?min(record(i).clock||Infinity,record(i).best||Infinity).toFixed(2)+' s':'—')+'</small>','',!available(i)||!eligible(i))).join('')+'</div>'
+ if(mode==='clock')return '<h2>'+tr('Aika-ajo','Time Attack')+'</h2><div class="grid">'+tracks.map((t,i)=>btn('start('+i+',false,1)',(i+1)+' · '+word(t)+'<small>'+(record(i).clock||record(i).best?min(record(i).clock||Infinity,record(i).best||Infinity).toFixed(2)+' s':'—')+'</small>','',!available(i))).join('')+'</div>'
  return '<h2>'+tr('Pelimuodot','Game modes')+'</h2><div class="cards">'+games.map((m,i)=>btn('launch('+i+')',word(m)+'<small>'+m[2+Number(en)]+'</small>')).join('')+'</div>'
 }
-function ghostKey(){return 'flex.ghost.'+db.slot+'.'+(game===6?'day.'+day:level)}
+function ghostKey(){return 'flex.ghost.'+db.slot+(level>=10||layouts[level].includes('T')?'.v13.':'.')+(game===6?'day.'+day:level)}
 function resetMode(inRace){
  jumps=wheelie=0
  if(inRace&&game!==7){
@@ -887,17 +882,18 @@ function tireFloor(s,p){
  return (s.motion||0)+(s.tilt||0)*(p-(s.l+s.r)/2)+s.floor[i]+((s.floor[i+1]??s.floor[i])-s.floor[i])*(t-i)
 }
 function build(){
- zone=Math.floor(level/10);palette=worlds[zone];ride=game===6?0:db.bike;bike=fleet[ride];up=game===6?Array(10).fill(0):db.owned[ride];mass=bike[6]-.014*up[2]
+ zone=Math.floor(level/10);palette=worlds[zone];ride=game===6?0:db.bike;bike=fleet[ride];up=game===6?Array(10).fill(0):db.owned[ride];rideStats=performanceStats(ride,up);mass=rideStats.weight
  if(game===7)return customBuild()
  const rank=level%10,hard=rank+zone*.65
+ const difficulty=game===4||game===2||game===3?0:zone*(.75+rank/28)
  const route=game===3?'AABA':game===4?'ABSCATN':game===2?'ASASAA':layouts[level]
  decks=[{l:-140,r:620,y:0,d:1,code:'0'}];loot=[[205,-80],[420,-81]]
  let d=1,dist=0
  for(let j=0;j<route.length;j++){
   const prev=decks[j],code=route[j],turning=code==='T'
-  const rise={A:83,B:95,C:132,D:-75,S:184,T:161,N:110,H:151}[code]+hard*1.7
-  const gap={A:12,B:91,C:28,D:136,S:94,T:20,N:54,H:55}[code]+hard*3
-  const width=(code==='N'?335:code==='H'?330:code==='A'?620:515)-hard*6+((level*17+j*31)%65)
+  const rise={A:83,B:95,C:132,D:-75,S:184,T:zone===0?139:161,N:110,H:151}[code]+hard*1.7+difficulty*({C:5,H:4,A:3}[code]||0)
+  const gap={A:12,B:91,C:28,D:136,S:94,T:20,N:54,H:55}[code]+hard*3+difficulty*({B:32,A:14,D:14,N:8}[code]||0)
+  const width=(code==='N'?335:code==='H'?330:code==='A'?620:515)-hard*6+difficulty*({A:70,B:60,N:1,H:3}[code]||0)+((level*17+j*31)%65)
   const edge=d===1?prev.r:prev.l
   if(turning)d=-d
   const entry=edge+d*gap,exit=entry+d*width
@@ -914,7 +910,7 @@ function build(){
  }
  const last=decks.at(-1)
  endX=last.d>0?last.r-92:last.l+92;finishY=surface(last,endX)
- total=loot.length;goal=game===0?limits(level).silver:Math.ceil(dist/265+route.length*1.6+4)
+ total=loot.length;goal=game<=1?limits(level).silver:Math.ceil(dist/265+route.length*1.6+4)
  worldLeft=min(...decks.map(s=>s.l))-200;worldRight=max(...decks.map(s=>s.r))+200
 }
 function ground(p){if(game===7)return customGround(p);return p<620?(p>145&&p<475?-(9+level%5*4)*(1-cos((p-145)*2*PI/330)):0):Math.min(1,(p-620)/340)*128+18*(1-cos(max(0,p-620)/85))}
@@ -950,41 +946,32 @@ function finish(){
  db.last=max(db.last,level<49&&available(level+1)?level+1:level)
  save()
 }
-// Gold and silver seconds per course, benchmarked with a progressively upgraded Rookie.
+// Gold and silver seconds per course, based on simulated runs with available bikes.
 const medalTimes=[
-[8.2,10.8],[11.1,14.5],[10.3,13.5],[14.4,18.9],[12.5,16.5],[14.6,19.2],[17.4,22.8],[18.2,23.8],[19.6,25.8],[24.0,31.5],
-[9.0,11.5],[10.5,13.4],[13.2,16.8],[14.3,18.2],[15.2,19.4],[16.3,20.8],[19.1,24.3],[18.7,23.8],[22.8,29.1],[27.8,35.5],
-[7.9,9.8],[10.2,12.6],[13.4,16.5],[12.2,15.1],[14.3,17.7],[13.6,16.9],[16.8,20.8],[19.4,24.0],[20.1,24.9],[23.3,28.9],
-[8.5,10.2],[10.4,12.4],[11.6,14.0],[12.8,15.3],[14.0,16.8],[16.7,20.0],[17.5,20.9],[18.6,22.3],[20.3,24.3],[26.3,31.5],
-[10.1,11.7],[12.4,14.3],[11.8,13.7],[14.1,16.3],[17.1,19.8],[16.3,18.8],[19.2,22.2],[21.9,25.3],[22.7,26.3],[27.3,31.6],
+[7.8, 9.7],[10.9, 13.6],[9.7, 12.1],[16.4, 20.4],[11.9, 14.9],[14.1, 17.6],[16.6, 20.8],[17.6, 22.0],[19.4, 24.2],[24.5, 30.7],
+[7.3, 8.5],[9.1, 10.6],[11.0, 12.8],[11.8, 13.7],[12.5, 14.6],[13.8, 16.1],[15.8, 18.4],[16.9, 19.7],[19.7, 23.0],[25.1, 29.3],
+[6.4, 7.0],[8.6, 9.5],[12.1, 13.2],[10.4, 11.4],[13.0, 14.2],[11.2, 12.3],[15.0, 16.4],[17.7, 19.4],[20.0, 21.9],[19.5, 21.4],
+[6.4, 6.8],[7.9, 8.4],[9.0, 9.6],[11.1, 11.7],[11.8, 12.5],[14.9, 15.7],[15.9, 16.8],[16.8, 17.8],[17.9, 18.9],[23.9, 25.3],
+[8.2, 8.7],[11.0, 11.6],[9.9, 10.4],[12.5, 13.2],[17.4, 18.3],[15.5, 16.3],[16.8, 17.7],[23.3, 24.6],[19.7, 20.8],[27.9, 29.4],
 ]
-const requiredParts=(i,rank)=>rank===3?[0,5,10,16,24][Math.floor(i/10)]:[0,0,3,7,12][Math.floor(i/10)]
-function tuning(id){return (db.owned[id]||[]).reduce((a,b)=>a+b,0)}
 function limits(i){const [gold,silver]=medalTimes[i];return {gold,silver}}
-function rankFor(i,t,partsOnBike=tuning(ride)){
+function rankFor(i,t){
  if(t==null)return 0
  const {silver,gold}=limits(i)
- if(t<=gold+1e-8&&partsOnBike>=requiredParts(i,3))return 3
- if(t<=silver+1e-8&&partsOnBike>=requiredParts(i,2))return 2
+ if(t<=gold+1e-8)return 3
+ if(t<=silver+1e-8)return 2
  return 1
 }
 function earnedRank(i,r){
- if(r.medal!=null)return r.medal
- // Pre-0.8.12 saves stored the best time but no bike details. Keep previously awarded medals.
- if(r.best==null)return 0
- const old=maps[i].oldGoal
- return r.best<=Math.round(old*.66)+1e-8?3:r.best<=old+1e-8?2:1
-}
-function missingParts(i,rank,id=db.bike){
- const missing=requiredParts(i,rank)-tuning(id)
- return missing>0?' 🔒 +'+missing:''
+ const prior=r.medal??(r.best==null?0:r.best<=Math.round(maps[i].oldGoal*.66)+1e-8?3:r.best<=maps[i].oldGoal+1e-8?2:1)
+ return max(prior,rankFor(i,r.best))
 }
 function medalName(n){return (en?['','Bronze','Silver','Gold']:['','Pronssi','Hopea','Kulta'])[n]}
 function starLine(n){return '★'.repeat(n)+'☆'.repeat(3-n)}
 function hasFlex(i,r){return !!r.all&&earnedRank(i,r)===3}
-function targets(i,id=db.bike){
+function targets(i){
  const {silver,gold}=limits(i)
- return medalName(2)+' '+silver+' s'+missingParts(i,2,id)+' · '+medalName(3)+' '+gold+' s'+missingParts(i,3,id)
+ return medalName(2)+' '+silver+' s · '+medalName(3)+' '+gold+' s'
 }
 function trackAwards(i,r){
  const n=earnedRank(i,r)
@@ -996,8 +983,8 @@ function starCard(){
  const count=earnedRank(level,r),run=rankFor(level,time),flex=hasFlex(level,r)
  const goals=[
   [medalName(1)+' · '+tr('Maali','Finish'),true,true],
-  [medalName(2)+' · ≤ '+silver+' s'+missingParts(level,2,ride),run>=2,count>=2],
-  [medalName(3)+' · ≤ '+gold+' s'+missingParts(level,3,ride),run===3,count===3],
+  [medalName(2)+' · ≤ '+silver+' s',run>=2,count>=2],
+  [medalName(3)+' · ≤ '+gold+' s',run===3,count===3],
   [tr('Platina · Kolikot ja timantit','Platinum · Coins and diamonds')+' '+(total-coins.size)+'/'+total,!coins.size,r.all]
  ]
  return '<div class="starCard"><div>'+tr('Maali','Finish')+' · '+(level+1)+' · '+word(tracks[level])+'</div>'+
@@ -1007,7 +994,6 @@ function starCard(){
  goals.map(([name,now,earned])=>'<div class="goalRow"><div>'+name+'</div><div class="'+(now?'hit':earned?'prior':'miss')+'">'+
  (now?tr('✓ Nyt','✓ This run'):earned?tr('✓ Aiemmin','✓ Earlier'):tr('○ Puuttuu','○ Missing'))+'</div></div>').join('')+
  '<div class="flexMedal '+(flex?'unlocked':'')+'">'+(flex?'✓ ':'')+tr('FLEX-mitali','FLEX medal')+' · '+(flex?tr('Ansaittu','Earned'):count===3?tr('Hanki platina','Earn platinum'):r.all?tr('Hanki kulta','Earn gold'):tr('Kulta + platina','Gold + platinum'))+'</div>'+
- (missingParts(level,3,ride)?'<div>'+tr('🔒 +N = puuttuvat viritystasot','🔒 +N = upgrade levels needed')+'</div>':'')+
  '<div class="tally">+ ● '+reward+'　⚙ '+Number(gear)+' / 1　'+tr('Ennätys','Best')+' '+r.best.toFixed(2)+' s</div></div>'
 }
 
@@ -1105,7 +1091,7 @@ function upgradeGuide(){
  ['Nojaaminen kääntää mopoa tehokkaammin myös ilmassa.','Leaning rotates the bike faster, even in the air.'],
  ['Mopo säilyttää pyörimisliikkeensä ilmassa pidempään.','Keeps the bike rotating longer in mid-air.']
  ]
- return sheet('upgradeBox',tr('Viritysopas','Upgrade guide'),'<p>'+tr('Radan kaksi suositeltua osaa antavat kumpikin 2 pistettä tasoa kohti. Muista saat yhden.','Each level of either recommended part adds 2 points for this track. Others add 1.')+'</p><dl>'+parts.map((p,i)=>'<dt>'+word(p)+'</dt><dd>'+word(notes[i])+'</dd>').join('')+'</dl>')
+ return sheet('upgradeBox',tr('Viritysopas','Upgrade guide'),'<p>'+tr('Valitse osat ajotyylisi mukaan. Mitalit ratkaisee aika.','Tune for your riding style. Your time decides the medal.')+'</p><dl>'+parts.map((p,i)=>'<dt>'+word(p)+'</dt><dd>'+word(notes[i])+'</dd>').join('')+'</dl>')
 }
 function show(mode){
  menuMode=mode;syncSound();Object.keys(keys).forEach(k=>keys[k]=0);panel.hidden=true
@@ -1129,21 +1115,17 @@ function show(mode){
  if(!disk)html+=tr('Tallennus ei käytössä','Storage unavailable')
  const map=btn("show('map')",tr('Radat','Tracks')),garage=btn("show('garage')",tr('Autotalli','Garage'))
  if(['badges','modes','clock'].includes(mode))html+=subMenu(mode)
- else if(mode==='require'){
-  const t=specialties[typeFor(wanted)]
-  html+='<h2>'+word(tracks[wanted])+'</h2><p>'+fleet[db.bike][0]+' · '+summary(wanted,db.bike)+'</p><p>'+tr('Virityspisteitä puuttuu ','More performance points needed: ')+(need(wanted)-rating(wanted))+'. '+tr('Muut osat antavat yhden pisteen. Voit myös vaihtaa mopoa tai kerätä rahaa vanhoilta radoilta.','Other parts add one point. Switch bikes or replay earlier courses for cash.')+'</p>'+garage+' '+map
- }else if(mode==='map'){
+ else if(mode==='map'){
   const active=careerTrack()
   html=btn('start('+active+')','▶ '+tr('Aja','Ride')+' · '+(active+1)+' · '+word(tracks[active]),'gas quickRide')+html
   html+='<p>'+(touchUI?tr('Pidä Hyppy pohjassa ja vapauta hypätäksesi. Jarruta reunalla yhden renkaan varaan. Vaihda suuntaa ⇄-painikkeella.','Hold and release Jump to take off. Brake at the edge to hang by one wheel. Tap ⇄ to turn.'):tr('Pidä E pohjassa ja vapauta hypätäksesi. Jarruta reunalla yhden renkaan varaan. Käänny ⇄-merkillä.','Hold E and release to jump. Brake on a lip to hang by one wheel. Turn at ⇄ signs.'))+' · ● +2　✦ +5　⚙ +20 '+tr('kerran / rata','once per track')+'</p>'
-  html+='<p>'+fleet[db.bike][0]+' · '+tr('Viritystasoja','Upgrade levels')+' '+tuning(db.bike)+' · '+tr('🔒 +N kertoo, montako osatasoa moposta puuttuu mitaliin. Jokainen ostettu osataso lasketaan kerran.','🔒 +N shows how many more upgrades this bike needs for a medal. Each purchased level counts once.')+'</p>'
-  html+='<p>'+tr('Pronssi maaliin pääsystä. Hopea ja kulta vaativat tavoiteajan sekä riittävät viritykset. Platina vaatii kaikki kolikot ja timantit yhdellä ajolla. FLEX = kulta ja platina samalla radalla, myös eri ajokerroilla.','Finish for bronze. Meet both time and upgrade targets for silver and gold. Collect every coin and diamond in one run for platinum. FLEX = gold and platinum on the same track, even on separate runs.')+'</p>'
+  html+='<p>'+tr('Pronssi maaliin pääsystä. Hopean ja kullan ratkaisee aika. Platina vaatii kaikki kolikot ja timantit yhdellä ajolla. FLEX = kulta ja platina samalla radalla, myös eri ajokerroilla.','Finish for bronze. Silver and gold depend only on time. Collect every coin and diamond in one run for platinum. FLEX = gold and platinum on the same track, even on separate runs.')+'</p>'
   html+='<nav><h2>'+tr('Maailmat','Worlds')+'</h2><span></span>'+garage+'</nav><div class="grid worlds">'
   worlds.forEach((p,j)=>html+=btn('browse='+j+';show(\'map\')','<div style="background:linear-gradient(130deg,'+p[2]+','+p[3]+')">'+(openWorld(j)?'0'+(j+1):'🔒')+'</div>'+word(p)+'<small>'+count(j)+' / 10</small>',j===browse?'sel':'',!openWorld(j)))
   html+='</div><p>'+worlds[browse][9+Number(en)]+' · '+tr('Uusi maailma 8 läpäisyllä','Clear 8 to unlock next world')+'</p><div class="grid">'
   for(let j=browse*10;j<browse*10+10;j++){
    let r=record(j)
-   html+=btn('start('+j+')','<small>'+(j+1)+(j%10===9?' / MASTER':'')+'</small>'+routeIcon(j)+word(tracks[j])+(available(j)?trackAwards(j,r):'<small>🔒</small>')+(available(j)&&need(j)?'<small style="color:'+(eligible(j)?'#abeebc':'#ffb476')+'">'+word(specialties[typeFor(j)])+' '+rating(j)+'/'+need(j)+'</small>':'')+(r.best?r.best.toFixed(2)+' s':''),j===careerTrack()?'sel':'',!available(j))
+   html+=btn('start('+j+')','<small>'+(j+1)+(j%10===9?' / MASTER':'')+'</small>'+routeIcon(j)+word(tracks[j])+(available(j)?trackAwards(j,r):'<small>🔒</small>')+(r.best?r.best.toFixed(2)+' s':''),j===careerTrack()?'sel':'',!available(j))
   }
   html+='</div><nav>'+btn('start('+careerTrack()+')',tr('Aja','Ride')+'  →  '+word(tracks[careerTrack()]),'gas')+btn('start('+browse*10+',true)',tr('Harjoittelu ⚙','Practice ⚙'))+'<span></span>'+fleet[db.bike][0]+'</nav><p>'+(touchUI?tr('◀ ▶ kallistus · ↶ palaa tasolle (+3 s) · ☰ tauko','◀ ▶ lean · ↶ recover (+3 s) · ☰ pause'):tr('↑ kaasu · ↓ jarru · ← → nojaa · E ponnistus · välilyönti käännä · C tasolle (+3 s) · Esc tauko','↑ throttle · ↓ brake · ← → lean · E jump · Space turn · C recover (+3 s) · Esc pause'))+'</p>'
  }else if(mode==='garage'){
@@ -1151,12 +1133,11 @@ function show(mode){
   html+='<nav><h2>'+tr('Autotalli','Garage')+'</h2>'+btn("popup('upgradeBox')",'? '+tr('Viritysopas','Upgrade guide'),'guideBtn')+upgradeGuide()+'<span></span>'+map+'</nav><div class="grid">'
   fleet.forEach(([name,color,price],j)=>html+=btn('selected='+j+';show(\'garage\')','<div style="color:'+color+'"><canvas class="preview" width="360" height="236"></canvas></div>'+name+'<small>'+(j===db.bike?'✓':db.owned[j]?tr('Omistettu','Owned'):medals()<unlocks[j]?'🔒 '+medals()+'/'+unlocks[j]+tr(' rataa',' tracks'):'● '+price)+'</small>',selected===j?'sel':''))
   html+='</div><nav>'+f[10+Number(en)]+'<span></span>'+btn('choose()',levels?tr('Valitse','Equip'):tr('Osta','Buy')+' ● '+f[2],'gas',db.bike===selected||(!levels&&(db.cash<f[2]||medals()<unlocks[selected])))+'</nav>'
-  html+='<p>'+tr('Perusarvot · teho / ketteryys / massa / jarrut','Base ratings · power / agility / mass / brakes')+' · '+f.slice(4,8).map(n=>Math.round(n*100)).join(' / ')+'</p>'
-  html+='<p>'+summary(wanted,selected)+'</p>'
+  html+='<p>'+handlingInfo(selected)+'</p><p>'+tr('Vertailukohta on vakio-Rookie (100).','Stock Rookie = 100.')+' · #'+(wanted+1)+' · '+targets(wanted)+'</p>'
   if(levels){
    html+='<nav>'+btn('openShop()',tr('Maalaamo','Paint shop')+' · '+word(finishes[equipped(selected)]),'guideBtn')+'</nav>'+paintShop()
    html+='<div class="grid">'
-   parts.forEach((part,j)=>{const n=levels[j],price=50+n*40;html+=btn('upgrade('+j+')',word(part)+(specialties[typeFor(wanted)].slice(2).includes(j)?' +2':' +1')+'<small>'+'▰'.repeat(n)+'▱'.repeat(5-n)+'</small>'+(n===5?'MAX':'+  ● '+price),'',n===5||db.cash<price)})
+   parts.forEach((part,j)=>{const n=levels[j],price=50+n*40;html+=btn('upgrade('+j+')',word(part)+'<small>'+'▰'.repeat(n)+'▱'.repeat(5-n)+'</small>'+(n===5?'MAX':'+  ● '+price),'',n===5||db.cash<price)})
    html+='</div>'
   }
   html+='<nav>'+btn('start('+wanted+')',tr('Aja','Ride')+' → '+word(tracks[wanted]),'gas')+'</nav>'
@@ -1202,7 +1183,6 @@ function start(i,p=false,m=p?4:0){
  game=m
  if(!game){hasCareer=db.started=true}
  wanted=i
- if(game<=1&&!eligible(i)){if(!game)save();selected=db.bike;show('require');return}
  if(!game){db.activeTrack=i;save()}
  level=i;browse=Math.floor(i/10);practice=p;tune.hidden=!p
  build();reset();show('')
@@ -1289,7 +1269,7 @@ function step(){
  if(v||keys.w||keys.e||tilt||time)time+=dt
  const grav=(practice?+gravity.value:1150)*rollGravity()
  const patch=special(x),grip=bike[9]+.023*up[6],oldHead=helmet()
- let force=grav,torque=tilt*(previousContact?62:34)*bike[5]*(1+.032*up[8])/mass,contact=0,slope=0,held=null
+ let force=grav,torque=tilt*(previousContact?62:34)*rideStats.handling,contact=0,slope=0,held=null
  boostDelay=max(0,boostDelay-dt)
  for(const wheel of wheels){
   const r=axle(wheel.side),p=x+r,{floor,on}=support(p,wheel.z)
@@ -1324,12 +1304,12 @@ function step(){
  if(pad||release){
   coastDeck=null
   if(release&&++jumps>=5)award(12)
-  const kick=pad?838:(215+charge*505)*(1+.014*up[4])/Math.pow(mass,.04)+(combo?68:0)
+  const kick=pad?838:(215+charge*(rideStats.jump-215))+(combo?68:0)
   u=-kick;for(const tire of wheels)tire.s=-kick
   v+=lean*89;w+=lean*1.35;charge=0;combo=0;boostDelay=.55;cling=null;effect(8,.6)
  }else if(!keys.e)charge=0
  if(contact){
-  const power=680*bike[4]*(1+.039*up[0]+.028*up[1]*max(0,1-Math.abs(v)/620))/mass
+  const power=680*bike[4]*(.81+.103*up[0]+.082*up[1]*max(0,1-Math.abs(v)/620))/mass
   v+=dt*((keys.w?dir*power*(patch&&zone===3?.67:1)*Math.sqrt(grip)*(1+.14*dir*lean):0)+400*slope/contact/grip)
   if(patch&&zone===1)v*=1-.006/grip
   if(patch&&zone===2)v+=dir*dt*240
@@ -1343,7 +1323,7 @@ function step(){
  // Brake on one tire to pivot or slide along the lip. Release or jump to detach.
  if(!keys.s||release||pad)cling=null
  else if(!cling&&contact===1&&stage>0&&Math.abs(v)<320)cling={wheel:held,deck,p:x+axle(held.side)}
- const cap=590*Math.sqrt(bike[4])+up[0]*12;v=max(-cap,min(v,cap));x+=v*dt
+ const cap=rideStats.cap;v=max(-cap,min(v,cap));x+=v*dt
  if(x<worldLeft||x>worldRight){x=max(worldLeft,min(x,worldRight));v=0}
  look+=((dir>0?.34:.66)-look)*.035
  u+=force*dt;y+=u*dt
