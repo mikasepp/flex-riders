@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.11</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.12</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -109,7 +109,7 @@ footer button.down{transform:translateY(3px);filter:brightness(1.3);box-shadow:n
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
-const version='0.8.11'
+const version='0.8.12'
 const clips=[]
 let backgrounded=false
 function inactive(){return backgrounded||document.hidden}
@@ -707,7 +707,7 @@ const eligible=i=>rating(i)>=need(i)
 let wanted=db.last
 function summary(i,id){
  const t=specialties[typeFor(i)]
- return '#'+(i+1)+' · '+word(t)+' '+rating(i,id)+' / '+need(i)+' · '+word(parts[t[2]])+' +2 · '+word(parts[t[3]])+' +2'
+ return '#'+(i+1)+' · '+word(t)+' '+rating(i,id)+' / '+need(i)+' · '+word(parts[t[2]])+' +2 · '+word(parts[t[3]])+' +2'+'<br>'+tr('Viritystasot','Upgrade levels')+' '+tuning(id)+' · '+targets(i,id)+'<br>'+tr('🔒 +N = osta vielä N osatasoa tähän mopoon.','🔒 +N = buy N more upgrade levels for this bike.')
 }
 const games=[
  ['Ura','Career','50 rataa · autotalli ja palkinnot','50 tracks · garage and rewards'],
@@ -914,7 +914,7 @@ function build(){
  }
  const last=decks.at(-1)
  endX=last.d>0?last.r-92:last.l+92;finishY=surface(last,endX)
- total=loot.length;goal=Math.ceil(dist/265+route.length*1.6+4)
+ total=loot.length;goal=game===0?limits(level).silver:Math.ceil(dist/265+route.length*1.6+4)
  worldLeft=min(...decks.map(s=>s.l))-200;worldRight=max(...decks.map(s=>s.r))+200
 }
 function ground(p){if(game===7)return customGround(p);return p<620?(p>145&&p<475?-(9+level%5*4)*(1-cos((p-145)*2*PI/330)):0):Math.min(1,(p-620)/340)*128+18*(1-cos(max(0,p-620)/85))}
@@ -944,37 +944,60 @@ function finish(){
  reward=loot.reduce((sum,c)=>sum+(coins.has(c)?0:c[2]?5:2),0)+(!prev.best?18:8)+(all&&!prev.all?12:0)+(fast&&!prev.fast?12:0)+(gear&&!prev.gear?20:0)
  award(0);if(all)award(1);if(gear)award(2);if(fast)award(3)
  db.cash+=reward
- db.records[level]={...prev,best:min(prev.best||Infinity,time),all:all||!!prev.all,fast:fast||!!prev.fast,gear:gear||!!prev.gear}
+ db.records[level]={...prev,medal:max(earnedRank(level,prev),rankFor(level,time)),best:min(prev.best||Infinity,time),all:all||!!prev.all,fast:fast||!!prev.fast,gear:gear||!!prev.gear}
  if(medals()===50)award(11)
  delete db.activeTrack
  db.last=max(db.last,level<49&&available(level+1)?level+1:level)
  save()
 }
-function limits(i){return maps[i]}
-function rankFor(i,t){
+// Gold and silver seconds per course, benchmarked with a progressively upgraded Rookie.
+const medalTimes=[
+[8.2,10.8],[11.1,14.5],[10.3,13.5],[14.4,18.9],[12.5,16.5],[14.6,19.2],[17.4,22.8],[18.2,23.8],[19.6,25.8],[24.0,31.5],
+[9.0,11.5],[10.5,13.4],[13.2,16.8],[14.3,18.2],[15.2,19.4],[16.3,20.8],[19.1,24.3],[18.7,23.8],[22.8,29.1],[27.8,35.5],
+[7.9,9.8],[10.2,12.6],[13.4,16.5],[12.2,15.1],[14.3,17.7],[13.6,16.9],[16.8,20.8],[19.4,24.0],[20.1,24.9],[23.3,28.9],
+[8.5,10.2],[10.4,12.4],[11.6,14.0],[12.8,15.3],[14.0,16.8],[16.7,20.0],[17.5,20.9],[18.6,22.3],[20.3,24.3],[26.3,31.5],
+[10.1,11.7],[12.4,14.3],[11.8,13.7],[14.1,16.3],[17.1,19.8],[16.3,18.8],[19.2,22.2],[21.9,25.3],[22.7,26.3],[27.3,31.6],
+]
+const requiredParts=(i,rank)=>rank===3?[0,5,10,16,24][Math.floor(i/10)]:[0,0,3,7,12][Math.floor(i/10)]
+function tuning(id){return (db.owned[id]||[]).reduce((a,b)=>a+b,0)}
+function limits(i){const [gold,silver]=medalTimes[i];return {gold,silver}}
+function rankFor(i,t,partsOnBike=tuning(ride)){
  if(t==null)return 0
  const {silver,gold}=limits(i)
- return t<=gold+1e-8?3:t<=silver+1e-8?2:1
+ if(t<=gold+1e-8&&partsOnBike>=requiredParts(i,3))return 3
+ if(t<=silver+1e-8&&partsOnBike>=requiredParts(i,2))return 2
+ return 1
+}
+function earnedRank(i,r){
+ if(r.medal!=null)return r.medal
+ // Pre-0.8.12 saves stored the best time but no bike details. Keep previously awarded medals.
+ if(r.best==null)return 0
+ const old=maps[i].oldGoal
+ return r.best<=Math.round(old*.66)+1e-8?3:r.best<=old+1e-8?2:1
+}
+function missingParts(i,rank,id=db.bike){
+ const missing=requiredParts(i,rank)-tuning(id)
+ return missing>0?' 🔒 +'+missing:''
 }
 function medalName(n){return (en?['','Bronze','Silver','Gold']:['','Pronssi','Hopea','Kulta'])[n]}
 function starLine(n){return '★'.repeat(n)+'☆'.repeat(3-n)}
-function hasFlex(i,r){return !!r.all&&rankFor(i,r.best)===3}
-function targets(i){
+function hasFlex(i,r){return !!r.all&&earnedRank(i,r)===3}
+function targets(i,id=db.bike){
  const {silver,gold}=limits(i)
- return medalName(2)+' '+silver+' s · '+medalName(3)+' '+gold+' s'
+ return medalName(2)+' '+silver+' s'+missingParts(i,2,id)+' · '+medalName(3)+' '+gold+' s'+missingParts(i,3,id)
 }
 function trackAwards(i,r){
- const n=rankFor(i,r.best)
+ const n=earnedRank(i,r)
  return '<small class="rank'+n+'">'+starLine(n)+' '+medalName(n)+(r.gear?' ⚙':'')+'</small>'+
  (r.all?'<small class="platinum">◆ '+tr('Platina','Platinum')+(hasFlex(i,r)?' · FLEX':'')+'</small>':'')+'<small>'+targets(i)+'</small>'
 }
 function starCard(){
  const r=record(level),{silver,gold}=limits(level)
- const count=rankFor(level,r.best),run=rankFor(level,time),flex=hasFlex(level,r)
+ const count=earnedRank(level,r),run=rankFor(level,time),flex=hasFlex(level,r)
  const goals=[
   [medalName(1)+' · '+tr('Maali','Finish'),true,true],
-  [medalName(2)+' · ≤ '+silver+' s',run>=2,count>=2],
-  [medalName(3)+' · ≤ '+gold+' s',run===3,count===3],
+  [medalName(2)+' · ≤ '+silver+' s'+missingParts(level,2,ride),run>=2,count>=2],
+  [medalName(3)+' · ≤ '+gold+' s'+missingParts(level,3,ride),run===3,count===3],
   [tr('Platina · Kolikot ja timantit','Platinum · Coins and diamonds')+' '+(total-coins.size)+'/'+total,!coins.size,r.all]
  ]
  return '<div class="starCard"><div>'+tr('Maali','Finish')+' · '+(level+1)+' · '+word(tracks[level])+'</div>'+
@@ -984,6 +1007,7 @@ function starCard(){
  goals.map(([name,now,earned])=>'<div class="goalRow"><div>'+name+'</div><div class="'+(now?'hit':earned?'prior':'miss')+'">'+
  (now?tr('✓ Nyt','✓ This run'):earned?tr('✓ Aiemmin','✓ Earlier'):tr('○ Puuttuu','○ Missing'))+'</div></div>').join('')+
  '<div class="flexMedal '+(flex?'unlocked':'')+'">'+(flex?'✓ ':'')+tr('FLEX-mitali','FLEX medal')+' · '+(flex?tr('Ansaittu','Earned'):count===3?tr('Hanki platina','Earn platinum'):r.all?tr('Hanki kulta','Earn gold'):tr('Kulta + platina','Gold + platinum'))+'</div>'+
+ (missingParts(level,3,ride)?'<div>'+tr('🔒 +N = puuttuvat viritystasot','🔒 +N = upgrade levels needed')+'</div>':'')+
  '<div class="tally">+ ● '+reward+'　⚙ '+Number(gear)+' / 1　'+tr('Ennätys','Best')+' '+r.best.toFixed(2)+' s</div></div>'
 }
 
@@ -1112,7 +1136,8 @@ function show(mode){
   const active=careerTrack()
   html=btn('start('+active+')','▶ '+tr('Aja','Ride')+' · '+(active+1)+' · '+word(tracks[active]),'gas quickRide')+html
   html+='<p>'+(touchUI?tr('Pidä Hyppy pohjassa ja vapauta hypätäksesi. Jarruta reunalla yhden renkaan varaan. Vaihda suuntaa ⇄-painikkeella.','Hold and release Jump to take off. Brake at the edge to hang by one wheel. Tap ⇄ to turn.'):tr('Pidä E pohjassa ja vapauta hypätäksesi. Jarruta reunalla yhden renkaan varaan. Käänny ⇄-merkillä.','Hold E and release to jump. Brake on a lip to hang by one wheel. Turn at ⇄ signs.'))+' · ● +2　✦ +5　⚙ +20 '+tr('kerran / rata','once per track')+'</p>'
-  html+='<p>'+tr('Pronssi maaliin pääsystä. Hopea ja kulta määräytyvät ajan mukaan. Platina vaatii kaikki kolikot ja timantit yhdellä ajolla. FLEX = kulta ja platina samalla radalla, myös eri ajokerroilla.','Finish for bronze. Beat or match the silver and gold times. Collect every coin and diamond in one run for platinum. FLEX = gold and platinum on the same track, even on separate runs.')+'</p>'
+  html+='<p>'+fleet[db.bike][0]+' · '+tr('Viritystasoja','Upgrade levels')+' '+tuning(db.bike)+' · '+tr('🔒 +N kertoo, montako osatasoa moposta puuttuu mitaliin. Jokainen ostettu osataso lasketaan kerran.','🔒 +N shows how many more upgrades this bike needs for a medal. Each purchased level counts once.')+'</p>'
+  html+='<p>'+tr('Pronssi maaliin pääsystä. Hopea ja kulta vaativat tavoiteajan sekä riittävät viritykset. Platina vaatii kaikki kolikot ja timantit yhdellä ajolla. FLEX = kulta ja platina samalla radalla, myös eri ajokerroilla.','Finish for bronze. Meet both time and upgrade targets for silver and gold. Collect every coin and diamond in one run for platinum. FLEX = gold and platinum on the same track, even on separate runs.')+'</p>'
   html+='<nav><h2>'+tr('Maailmat','Worlds')+'</h2><span></span>'+garage+'</nav><div class="grid worlds">'
   worlds.forEach((p,j)=>html+=btn('browse='+j+';show(\'map\')','<div style="background:linear-gradient(130deg,'+p[2]+','+p[3]+')">'+(openWorld(j)?'0'+(j+1):'🔒')+'</div>'+word(p)+'<small>'+count(j)+' / 10</small>',j===browse?'sel':'',!openWorld(j)))
   html+='</div><p>'+worlds[browse][9+Number(en)]+' · '+tr('Uusi maailma 8 läpäisyllä','Clear 8 to unlock next world')+'</p><div class="grid">'
@@ -1191,6 +1216,7 @@ function routeIcon(n){
  const tint=worlds[Math.floor(n/10)][8]
  return '<svg viewBox="0 0 160 60" width="100%" height="54" aria-hidden="true"><path stroke="'+tint+'" stroke-width="2.3" stroke-linecap="round" fill="none" d="'+data.line+'"/><circle fill="#fff" cx="'+data.x+'" cy="'+data.y+'" r="3.2"/></svg>'
 }
+const oldTargets=[16, 21, 19, 24, 23, 28, 31, 31, 33, 41, 16, 20, 24, 24, 27, 28, 31, 34, 38, 46, 16, 21, 24, 24, 27, 27, 31, 34, 38, 40, 17, 20, 24, 24, 28, 31, 31, 34, 38, 44, 21, 23, 24, 27, 30, 31, 34, 37, 41, 48]
 const maps=tracks.map((_,n)=>{
  const saved=level
  level=n;build()
@@ -1205,7 +1231,7 @@ const maps=tracks.map((_,n)=>{
   }
  }
  level=saved
- return {silver:goal,gold:Math.round(goal*.66),line,x:X(endX),y:Y(finishY)}
+ return {oldGoal:oldTargets[n],line,x:X(endX),y:Y(finishY)}
 })
 home.onclick=()=>game===7?show('editor'):pause();lang.onclick=swap
 build();reset(false);if(!incoming())show('title')
