@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.8</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.9</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -22,20 +22,18 @@ p{color:#bfcee5;font-weight:500;line-height:1.55}
 #retry,#again{background:#ffde63;color:#172135;font-weight:900;border:2px solid #fff3ae;box-shadow:0 4px 0 #976324;min-height:44px}
 #again{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);min-width:215px;font-size:19px;padding:17px 24px;z-index:3}
 .menu #again,.desktop footer{display:none!important}
-.phone footer,.tablet footer{display:flex;pointer-events:none;bottom:max(15px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));justify-content:space-between}
-footer div{display:flex;align-items:end;gap:8px}
+.phone footer,.tablet footer{display:flex;pointer-events:none;bottom:max(15px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));justify-content:space-between}
+footer div{display:grid;grid-template-columns:repeat(2,var(--pad));align-items:end;gap:8px}
 footer button{pointer-events:auto;font:800 16px system-ui;min-width:0;width:var(--pad);height:var(--pad);padding:3px;border-radius:22%;background:#10182dcc;box-shadow:0 3px 0 #060d20;color:white;border:2px solid #ffffff80;-webkit-touch-callout:none}
 footer button.down{transform:translateY(3px);filter:brightness(1.3);box-shadow:none;background:#fff;color:#15233a}
 #jump{background:#58e8fc;color:#10243a}#stopper{background:#b12a40dc}
 .phone{--pad:clamp(54px,16vmin,76px)}.tablet{--pad:clamp(74px,10vmin,96px)}
 .tablet footer{bottom:var(--reach,16vh);left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right))}
-.tablet footer div:first-child,.phone.portrait footer div:first-child{display:grid;grid-template-columns:repeat(2,var(--pad))}
-.tablet #jump,.phone.portrait #jump{grid-column:1/3;justify-self:start}
+#jump{grid-column:1/3;justify-self:start}
 .phone #turn,.tablet #turn{display:none}
-footer div:last-child{display:grid;grid-template-columns:repeat(2,var(--pad))}
 #turnPad{grid-column:1/-1;justify-self:end;background:#273957ed;font-size:18px;white-space:nowrap}
 .portrait footer div:last-child{grid-template-columns:var(--pad)}
-.phone.portrait footer{bottom:max(30px,env(safe-area-inset-bottom))}
+.phone.portrait footer{bottom:max(12px,env(safe-area-inset-bottom))}
 .phone header,.tablet header{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));gap:5px}
 .phone header button,.tablet header button{min-width:44px;min-height:44px}
 .phone header b,.phone header #lang{display:none}
@@ -89,7 +87,7 @@ footer div:last-child{display:grid;grid-template-columns:repeat(2,var(--pad))}
 #spray button[aria-pressed=true]{border-color:#daff42;box-shadow:inset 0 0 0 1px #daff42}
 @media(max-height:500px){#spray .paintTop{top:64px}#paintBuy p{display:inline;margin:5px}}
 </style>
-<canvas id=c></canvas><header><b>FLEX <i>RIDERS</i></b><span></span><output id=hud></output><button id=home>☰</button><button id=turn>⇄</button><button id=lang>EN</button><button id=tune>⚙</button><button hidden id=backDeck>↶ C</button><button id=retry>↻ R</button></header>
+<canvas id=c></canvas><header><b>FLEX <i>RIDERS</i></b><span></span><output id=hud></output><button id=home>☰</button><button id=turn>⇄</button><button id=lang>EN</button><button id=tune>⚙</button><button hidden id=backDeck>↶</button><button id=retry>↻</button></header>
 <aside id=msg></aside>
 <button hidden id=again></button><footer><div><button data-k=e id=jump></button><button data-k=a>◀</button><button data-k=d>▶</button></div><div><button id=turnPad>⇄</button><button data-k=s id=stopper></button><button data-k=w class=gas id=gas></button></div></footer>
 <section hidden id=panel><label id=l1></label><input id=spring type=range min=60 max=260 value=96><label id=l2></label><input id=damp type=range min=3 max=24 value=7><label id=l3></label><input id=gravity type=range min=600 max=1800 value=1150><button id=ok>OK</button></section>
@@ -97,7 +95,7 @@ footer div:last-child{display:grid;grid-template-columns:repeat(2,var(--pad))}
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
-const version='0.8.8'
+const version='0.8.9'
 const clips=[]
 let backgrounded=false
 function inactive(){return backgrounded||document.hidden}
@@ -259,7 +257,7 @@ function syncSound(){
 function toggleAudio(key){db[key]=!db[key];save();show(menuMode)}
 function labels(){
  lang.textContent=en?'FI':'EN'
- ;[jump,stopper,gas,l1,l2,l3].forEach((el,i)=>el.textContent=(en?['Load','Brake','Gas','Stiffness','Damping','Gravity']:['Lataa','Jarru','Kaasu','Jäykkyys','Vaimennus','Painovoima'])[i])
+ ;[jump,stopper,gas,l1,l2,l3].forEach((el,i)=>el.textContent=(en?['Jump','Brake','Gas','Stiffness','Damping','Gravity']:['Hyppy','Jarru','Kaasu','Jäykkyys','Vaimennus','Painovoima'])[i])
 }
 labels()
 tune.onclick=ok.onclick=()=>panel.hidden=!panel.hidden
@@ -268,9 +266,19 @@ function deviceMode(w,h,touch,preference){
  if(preference&&preference!=='auto')return preference
  return !touch?'desktop':min(w,h)>=600?'tablet':'phone'
 }
+let touchUI=false
+function jumpHint(){
+ return touchUI?tr('Pidä Hyppy pohjassa ja vapauta','Hold and release Jump'):tr('Lataa ja vapauta E','Hold and release E')
+}
+function crashHint(){
+ return touchUI?tr('Kaatuminen','Crash'):tr('Kaatuminen · ↻ R','Crash · ↻ R')
+}
 function fitControls(){
  const touch=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches
  const mode=deviceMode(innerWidth,innerHeight,touch,db.controls)
+ touchUI=mode!=='desktop'
+ backDeck.textContent=touchUI?'↶ +3 s':'↶ C'
+ backDeck.title=tr('Palaa tasolle (+3 s)','Recover (+3 s)')
  for(const k of ['desktop','phone','tablet'])document.body.classList.toggle(k,k===mode)
  document.body.classList.toggle('portrait',innerHeight>innerWidth)
  document.body.style.setProperty('--reach',(db.reach??16)+'vh')
@@ -1042,7 +1050,7 @@ function show(mode){
  const wallet='● '+db.cash
  let html='<nav><b>FLEX <i>RIDERS</i></b><small>'+version+'</small><span></span><strong>'+wallet+'</strong>'+btn('swap()',en?'FI':'EN')+'</nav>'
  html+='<nav>'+btn("toggleAudio('silent')",tr('Musiikki','Music')+(db.silent?' ○':' ●'))+btn("toggleAudio('quiet')",tr('Äänet','Sounds')+(db.quiet?' ○':' ●'))+'</nav>'
- html+='<nav>'+btn("show('title')",tr('Alkuvalikko','Title'))+btn("show('modes')",tr('Pelimuodot','Modes'))+btn("show('badges')",tr('Saavutukset','Achievements'))+btn("toggleAudio('hideGhost')",tr('Haamu','Ghost')+' G '+(db.hideGhost?'○':'●'))+'</nav>'
+ html+='<nav>'+btn("show('title')",tr('Alkuvalikko','Title'))+btn("show('modes')",tr('Pelimuodot','Modes'))+btn("show('badges')",tr('Saavutukset','Achievements'))+btn("toggleAudio('hideGhost')",tr('Haamu','Ghost')+(touchUI?' ':' G ')+(db.hideGhost?'○':'●'))+'</nav>'
  if(!disk)html+=tr('Tallennus ei käytössä','Storage unavailable')
  const map=btn("show('map')",tr('Radat','Tracks')),garage=btn("show('garage')",tr('Autotalli','Garage'))
  if(['badges','modes','clock'].includes(mode))html+=subMenu(mode)
@@ -1052,7 +1060,7 @@ function show(mode){
  }else if(mode==='map'){
   const active=careerTrack()
   html=btn('start('+active+')','▶ '+tr('Aja','Ride')+' · '+(active+1)+' · '+word(tracks[active]),'gas quickRide')+html
-  html+='<p>'+tr('Pidä E pohjassa ja vapauta hypätäksesi. Jarruta reunalla yhden renkaan varaan. Käänny ⇄-merkillä.','Hold E and release to jump. Brake on a lip to hang by one wheel. Turn at ⇄ signs.')+' · ● +2　✦ +5　⚙ +20 '+tr('kerran / rata','once per track')+'</p>'
+  html+='<p>'+(touchUI?tr('Pidä Hyppy pohjassa ja vapauta hypätäksesi. Jarruta reunalla yhden renkaan varaan. Vaihda suuntaa ⇄-painikkeella.','Hold and release Jump to take off. Brake at the edge to hang by one wheel. Tap ⇄ to turn.'):tr('Pidä E pohjassa ja vapauta hypätäksesi. Jarruta reunalla yhden renkaan varaan. Käänny ⇄-merkillä.','Hold E and release to jump. Brake on a lip to hang by one wheel. Turn at ⇄ signs.'))+' · ● +2　✦ +5　⚙ +20 '+tr('kerran / rata','once per track')+'</p>'
   html+='<nav><h2>'+tr('Maailmat','Worlds')+'</h2><span></span>'+garage+'</nav><div class="grid worlds">'
   worlds.forEach((p,j)=>html+=btn('browse='+j+';show(\'map\')','<div style="background:linear-gradient(130deg,'+p[2]+','+p[3]+')">'+(openWorld(j)?'0'+(j+1):'🔒')+'</div>'+word(p)+'<small>'+count(j)+' / 10</small>',j===browse?'sel':'',!openWorld(j)))
   html+='</div><p>'+worlds[browse][9+Number(en)]+' · '+tr('Uusi maailma 8 läpäisyllä','Clear 8 to unlock next world')+'</p><div class="grid">'
@@ -1060,7 +1068,7 @@ function show(mode){
    let r=record(j)
    html+=btn('start('+j+')','<small>'+(j+1)+(j%10===9?' / MASTER':'')+'</small>'+routeIcon(j)+word(tracks[j])+'<small>'+(available(j)?stars(r)+(r.gear?' ⚙':''):'🔒')+'</small>'+(available(j)&&need(j)?'<small style="color:'+(eligible(j)?'#abeebc':'#ffb476')+'">'+word(specialties[typeFor(j)])+' '+rating(j)+'/'+need(j)+'</small>':'')+(r.best?r.best.toFixed(2)+' s':''),j===careerTrack()?'sel':'',!available(j))
   }
-  html+='</div><nav>'+btn('start('+careerTrack()+')',tr('Aja','Ride')+'  →  '+word(tracks[careerTrack()]),'gas')+btn('start('+browse*10+',true)',tr('Harjoittelu ⚙','Practice ⚙'))+'<span></span>'+fleet[db.bike][0]+'</nav><p>'+tr('↑ kaasu · ↓ jarru · ← → nojaa · E ponnistus · välilyönti käännä · C tasolle (+3 s) · Esc tauko','↑ throttle · ↓ brake · ← → lean · E jump · Space turn · C recover (+3 s) · Esc pause')+'</p>'
+  html+='</div><nav>'+btn('start('+careerTrack()+')',tr('Aja','Ride')+'  →  '+word(tracks[careerTrack()]),'gas')+btn('start('+browse*10+',true)',tr('Harjoittelu ⚙','Practice ⚙'))+'<span></span>'+fleet[db.bike][0]+'</nav><p>'+(touchUI?tr('◀ ▶ kallistus · ↶ palaa tasolle (+3 s) · ☰ tauko','◀ ▶ lean · ↶ recover (+3 s) · ☰ pause'):tr('↑ kaasu · ↓ jarru · ← → nojaa · E ponnistus · välilyönti käännä · C tasolle (+3 s) · Esc tauko','↑ throttle · ↓ brake · ← → lean · E jump · Space turn · C recover (+3 s) · Esc pause'))+'</p>'
  }else if(mode==='garage'){
   const f=fleet[selected],levels=db.owned[selected]
   html+='<nav><h2>'+tr('Autotalli','Garage')+'</h2>'+btn("popup('upgradeBox')",'? '+tr('Viritysopas','Upgrade guide'),'guideBtn')+upgradeGuide()+'<span></span>'+map+'</nav><div class="grid">'
@@ -1542,7 +1550,7 @@ function draw(){
  turn.textContent=dir>0?'⇄ →':'← ⇄'
  turnPad.textContent=turn.textContent
  turnPad.title=tr('Vaihda suuntaa','Turn around')
- turn.title=tr('Vaihda suuntaa (välilyönti)','Turn around (Space)')
+ turn.title=touchUI?turnPad.title:tr('Vaihda suuntaa (välilyönti)','Turn around (Space)')
  hud.value=(practice?tr('Treeni','Practice'):'#'+(level+1))+'　● '+(total-coins.size)+'/'+total+(gear?' ⚙':'')+'　'+time.toFixed(1)+' / '+goal+' s'
  if(game===7)hud.value='● '+(total-coins.size)+'/'+total+' · '+time.toFixed(1)+' s'
  if(game===2)hud.value=points+' pts · '+Math.ceil(60-runClock)+' s'
@@ -1553,7 +1561,7 @@ function draw(){
   g.fillStyle=ink;g.fillRect(W*.4,H*.16,W*.2,10)
   g.fillStyle=cling?'#54ffff':lime;g.fillRect(W*.4,H*.16,W*.2*(cling?1:charge),10)
  }
- msg.textContent=state==='crash'?tr('Kaatuminen · ↻ R','Crash · ↻ R'):cling?tr('Reunaote','Edge hold'):time?'':(game===7?course.name:word(tracks[level]))+'  /  '+tr('Lataa ja vapauta E','Hold and release E')
+ msg.textContent=state==='crash'?crashHint():cling?tr('Reunaote','Edge hold'):time?'':(game===7?course.name:word(tracks[level]))+'  /  '+jumpHint()
  if(performance.now()<noticeUntil&&!state)msg.textContent=notice
  if(state==='win'&&!menuMode)show('result')
 }
