@@ -70,11 +70,79 @@ function playClip(i,loop,volume){
  if(sound.paused)sound.play().catch(()=>{})
 }
 function effect(i,volume){if(!db.quiet)playClip(i,false,volume)}
+let mixer
+const buffers=new Map(),loops=new Map()
+function unlockMixer(){
+ if(typeof window==='undefined')return
+ const Context=window.AudioContext||window.webkitAudioContext
+ if(!Context)return
+ try{
+  if(!mixer){
+   try{if(window.navigator?.audioSession)window.navigator.audioSession.type="playback"}catch{}
+   mixer=new Context()
+   const prime=mixer.createBufferSource()
+   prime.buffer=mixer.createBuffer(1,1,mixer.sampleRate)
+   prime.connect(mixer.destination)
+   prime.start()
+  }
+  if(mixer.state!=='running')mixer.resume().catch(()=>{})
+ }catch{}
+}
+if(typeof window!=='undefined'){
+ for(const event of ['touchend','click','keydown','pointerup'])
+  window.addEventListener(event,unlockMixer,true)
+ window.addEventListener('pageshow',()=>{if(mixer&&!menuMode)unlockMixer()})
+}
+function stopLoop(i){
+ const loop=loops.get(i)
+ if(loop?.src){loop.src.stop();loop.src.disconnect();loop.gain.disconnect()}
+ loops.delete(i)
+ clips[i]?.pause()
+}
+function startLoop(i,volume){
+ if(loops.has(i))return
+ const loop={volume,rate:1}
+ loops.set(i,loop)
+ function fallback(){
+  if(loops.get(i)!==loop)return
+  playClip(i,true,loop.volume)
+  if(i===5&&clips[i])clips[i].preservesPitch=false
+ }
+ if(!mixer)return fallback()
+ if(!buffers.has(i))buffers.set(i,fetch('audio/'+i+'.mp3').then(r=>{
+  if(!r.ok)throw Error('Missing audio')
+  return r.arrayBuffer()
+ }).then(data=>mixer.decodeAudioData(data)))
+ buffers.get(i).then(buffer=>{
+  if(loops.get(i)!==loop)return
+  const src=mixer.createBufferSource(),gain=mixer.createGain()
+  src.buffer=buffer;src.loop=true
+  gain.gain.value=loop.volume;src.playbackRate.value=loop.rate
+  src.connect(gain);gain.connect(mixer.destination)
+  src.start()
+  Object.assign(loop,{src,gain})
+ }).catch(()=>{buffers.delete(i);fallback()})
+}
+function updateEngine(){
+ const loop=loops.get(5)
+ if(!loop)return
+ const rate=Math.min(2.4,.85+Math.abs(v)/670+(keys.w?.24:0))
+ const volume=state?0:keys.w?.54:.29
+ if(loop.src){
+  if(rate!==loop.rate)loop.src.playbackRate.setTargetAtTime(rate,mixer.currentTime,.045)
+  if(volume!==loop.volume)loop.gain.gain.setTargetAtTime(volume,mixer.currentTime,.025)
+ }else if(clips[5]){
+  clips[5].playbackRate=rate;clips[5].volume=volume
+ }
+ loop.rate=rate;loop.volume=volume
+}
 function syncSound(){
- clips.forEach((s,i)=>{if(menuMode||(i<5?db.silent||i!==zone:db.quiet))s.pause()})
+ for(const i of loops.keys())if(menuMode||(i===5?db.quiet:db.silent||i!==zone))stopLoop(i)
+ if(menuMode||db.quiet)clips.forEach((s,i)=>{if(i>5)s.pause()})
  if(!menuMode){
-  if(!db.silent)playClip(zone,true,.31)
-  if(!db.quiet){playClip(5,true,.13);if(clips[5])clips[5].preservesPitch=false}
+  if(!db.silent||!db.quiet)unlockMixer()
+  if(!db.quiet)startLoop(5,.29)
+  if(!db.silent)startLoop(zone,.24)
  }
 }
 function toggleAudio(key){db[key]=!db[key];save();show(menuMode)}
@@ -1180,10 +1248,7 @@ function draw(){
  scenery(W,H)
  if(game===7)drawItems()
  for(const q of sparks)dot(q.x,q.y,q.t*9,q.col)
- if(clips[5]){
-  clips[5].playbackRate=.72+Math.abs(v)/670+(keys.w?.24:0)
-  clips[5].volume=state?0:keys.w?.27:.115
- }
+ updateEngine()
  g.textAlign='start'
  walls(W,H);ghostDraw()
  renderBike(g,ride,x,y,a,dir,wheels,lean,charge)
