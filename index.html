@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.5</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.6</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -52,7 +52,35 @@ footer div:last-child{display:grid;grid-template-columns:repeat(2,var(--pad))}
 #lobby .sharebox{width:100%;user-select:text}
 #controls{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-height:500px){.workshop button,.workshop input,.workshop select{font-size:12px;padding:6px}.workshop #tip{font-size:11px}.workshop #board{min-height:145px!important}}
-.retryLarge{display:block;margin:20px auto;font-size:20px;padding:18px 30px}.menu #again{display:none!important}</style>
+.retryLarge{display:block;margin:20px auto;font-size:20px;padding:18px 30px}.menu #again{display:none!important}#lobby .quickRide{display:block;width:100%;min-height:56px;font-size:clamp(17px,4vw,22px);font-weight:900;margin:0 0 12px}
+#lobby .guideBtn,#lobby #toolName{background:#21435a;color:#a6f6ff;border-color:#50cddb;min-height:44px;font-size:15px}
+#lobby dialog{background:#122039;color:white;border:1px solid #536985;border-radius:16px;width:min(94vw,540px);max-height:88dvh;overflow:auto;padding:0 16px 16px;line-height:1.45;font-size:15px}
+#lobby dialog::backdrop{background:#030918bc}
+#lobby dialog b{font:800 17px system-ui;letter-spacing:0}
+#lobby dialog nav{position:sticky;top:0;background:#122039;padding:10px 0;margin:0;font-size:18px;z-index:1;justify-content:space-between}
+#lobby dialog :is(input,select,button){min-height:44px;font-size:15px}
+#lobby dialog :is(input,select){width:100%;font-size:16px;margin:6px 0 12px}
+#fileBox button{margin:3px}
+#lobby dialog :is(h3,dt){color:#daff42;font-size:16px;margin:12px 0 4px}
+#lobby dialog :is(dd,li,p){margin:0 0 10px;font-weight:500;color:#e3edff}
+#lobby dialog ol{padding-left:22px}
+.toolGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:5px}
+#lobby.workshop>nav button{min-height:44px}
+#lobby.workshop>nav span{flex:1}
+#lobby #tip{min-height:36px;font-size:14px}
+@media(max-width:500px),(max-height:490px){
+ #lobby.workshop>nav button,#lobby #toolName{font-size:13px;padding:6px;min-width:34px}
+ #lobby.workshop>nav span{display:none}
+ #lobby.workshop>nav{justify-content:space-between}
+ #lobby #toolName{max-width:38%}
+}
+@media(max-height:490px){
+ #lobby.workshop{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(145px,1fr)}
+ #lobby.workshop>nav{justify-content:start}
+ #lobby #tip,#lobby #board{grid-column:1/-1;min-height:18px}
+ #lobby #board{height:100%;min-width:0}
+}
+</style>
 <canvas id=c></canvas><header><b>FLEX <i>RIDERS</i></b><span></span><output id=hud></output><button id=home>☰</button><button id=turn>⇄</button><button id=lang>EN</button><button id=tune>⚙</button><button hidden id=backDeck>↶ C</button><button id=retry>↻ R</button></header>
 <aside id=msg></aside>
 <button hidden id=again></button><footer><div><button data-k=e id=jump></button><button data-k=a>◀</button><button data-k=d>▶</button></div><div><button id=turnPad>⇄</button><button data-k=s id=stopper></button><button data-k=w class=gas id=gas></button></div></footer>
@@ -61,7 +89,7 @@ footer div:last-child{display:grid;grid-template-columns:repeat(2,var(--pad))}
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
-const version='0.8.5'
+const version='0.8.6'
 const clips=[]
 function playClip(i,loop,volume){
  if(typeof Audio==='undefined')return
@@ -263,14 +291,43 @@ function openCourse(data,id=''){
  course=JSON.parse(JSON.stringify(data));editId=id;undo=[];drag=null;pen='deck'
  show('editor');fitMap()
 }
-function tip(t){document.getElementById('tip').textContent=t}
+function tip(t){
+ const box=document.getElementById('fileBox')
+ document.getElementById(box?.open?'fileStatus':'tip').textContent=t
+}
+function popup(id){document.getElementById(id).showModal()}
+function sheet(id,title,body){
+ return '<dialog id="'+id+'" aria-label="'+title+'"><nav><b>'+title+'</b><span></span>'+btn('this.closest(\'dialog\').close()',tr('Sulje','Close')+' ×')+'</nav>'+body+'</dialog>'
+}
+function toolPicker(){
+ const groups=[['Muokkaa','Edit',[0,1,20]],['Rakenna','Build',[2,3,4,5,8,9]],['Liike ja esteet','Motion and obstacles',[6,7,10,11,12,13,14,15]],['Kerää ja viimeistele','Collect and finish',[16,17,18,19]]]
+ return groups.map(([fi,eng,ids])=>'<h3>'+tr(fi,eng)+'</h3><div class="toolGrid">'+ids.map(i=>btn('selectTool('+i+')',kit[i][en?2:1],kit[i][0]===pen?'sel':'')).join('')+'</div>').join('')
+}
+function selectTool(i){
+ pen=kit[i][0]
+ document.getElementById('picker').close()
+ helpTool()
+}
+function editorUI(){
+ const files='<label>'+tr('Radan nimi','Track name')+'<input maxlength="42" id="trackName"></label><label>'+tr('Maailma','World')+'<select id="theme"></select></label>'+
+ btn('saveTrack()',tr('Tallenna rata','Save track'),'gas')+'<p>'+tr('Uusi nimi tallentaa kopion tähän selaimeen. Tallenna ennen kuin vaihdat rataa.','Rename to save a copy in this browser. Save before switching tracks.')+'</p><select id="files"></select>'+
+ btn('fresh()',tr('Tyhjä rata','Blank track'))+btn('openCourse(example())',tr('Esimerkkirata','Example track'))+
+ '<hr>'+btn('shareTrack()',tr('Jaa linkki','Share link'))+'<input hidden readonly class="sharebox" id="linkText"><input hidden type="file" id="upload" accept=".json">'+btn('exportTrack()',tr('Vie tiedosto','Export file'))+btn("document.getElementById('upload').click()",tr('Tuo tiedosto','Import file'))+'<p id="fileStatus" role="status"></p>'
+ const guide=tr(
+ '<p>Muokkaa valmista esimerkkiä tai valitse <b>Rata → Tyhjä rata</b>. Lähtö pysyy paikallaan.</p><ol><li><b>Rakenna.</b> Valitse Työkalut → Taso. Vedä lähtösuoran jatkoksi taso. Vedon päät määräävät korkeuden ja kaltevuuden.</li><li><b>Muokkaa.</b> Vedä osaa Siirrä-työkalulla. Vieritä liikuttaa näkymää. Sovita näyttää koko radan.</li><li><b>Viimeistele.</b> Napauta kolikoita reitille. Valitse Maali ja napauta ajopintaa lähtöpaikan ulkopuolella.</li><li><b>Koeaja.</b> Palaa kynäpainikkeesta ja säädä hyppyjä. Koeajo ei vaikuta uraan.</li><li><b>Tallenna.</b> Avaa Rata, nimeä kenttä ja valitse Tallenna rata. Voit myös jakaa linkin.</li></ol>',
+ '<p>Edit the example or choose <b>Track → Blank track</b>. The start is fixed.</p><ol><li><b>Build.</b> Choose Tools → Platform. Drag beyond the start to set the length and slope.</li><li><b>Edit.</b> Move drags objects, Pan moves the view and Fit shows the entire track.</li><li><b>Finish.</b> Tap to place coins. Select Finish and tap a riding surface away from the start.</li><li><b>Test.</b> Use the pencil to return and adjust jumps. Test rides do not affect your career.</li><li><b>Save.</b> Open Track, name it and choose Save track. You can also share a link.</li></ol>')
+ return '<nav>'+btn("show('title')",'← '+tr('Alku','Home'))+btn("popup('fileBox')",tr('Rata ▾','Track ▾'))+btn("popup('guideBox')",'? '+tr('Ohje','Help'))+'<span></span>'+btn('trial()',tr('▶ Koeajo','▶ Test'),'gas')+'</nav>'+
+ '<nav><button id="toolName" onclick="popup(\'picker\')"></button>'+btn('undoChange()','↶ '+tr('Kumoa','Undo'))+'<span></span>'+btn('zoomBy(.78)','−')+btn('zoomBy(1.28)','+')+btn('fitMap()',tr('Sovita','Fit'))+'</nav><div id="tip" role="status"></div><canvas id="board"></canvas>'+
+ sheet('fileBox',tr('Rata ja tallennus','Track and saves'),files)+sheet('picker',tr('Työkalut','Tools'),'')+sheet('guideBox',tr('Ensimmäinen rata','Your first track'),guide)
+}
 function editorPage(){
+ const first=!course
  readVault()
  if(!course){
   try{const a=JSON.parse(localStorage.getItem(vault+'.draft'));if(a&&validTrack(a.track)){course=a.track;editId=a.id}}catch{}
   course??=example()
  }
- lobby.innerHTML='<nav>'+btn("show(\'title\')",'← '+tr('Alku','Home'))+'<input maxlength="42" id="trackName" aria-label="Track name"><select id="theme"></select>'+btn("fresh()",tr('Uusi','New'))+btn('saveTrack()',tr('Tallenna','Save'))+'<select id="files"></select>'+btn('shareTrack()',tr('Jaa','Share'))+btn('exportTrack()','↓ JSON')+'<input hidden type="file" id="upload" accept=".json">'+btn("document.getElementById(\'upload\').click()",'↑ JSON')+'<span></span>'+btn('trial()',tr('▶ Koeajo','▶ Test ride'),'gas')+'</nav><nav><select id="paletteSelect"></select>'+btn('undoChange()','↶ '+tr('Kumoa','Undo'))+btn('zoomBy(.78)','−')+btn('zoomBy(1.28)','+')+btn('fitMap()','⊡ '+tr('Sovita','Fit'))+'<span></span></nav><canvas id="board"></canvas><div id="tip"></div><input hidden readonly class="sharebox" id="linkText">'
+ lobby.innerHTML=editorUI();lobby.scrollTop=0
  const by=id=>document.getElementById(id)
  by('trackName').value=course.name
  by('trackName').oninput=e=>{course.name=e.target.value;draft()}
@@ -280,8 +337,6 @@ function editorPage(){
  files.add(new Option(tr('Avaa tallennus','Open saved track'),-1))
  library.forEach((f,i)=>files.add(new Option(f.track.name,i)))
  files.onchange=()=>{if(+files.value>=0)openCourse(library[+files.value].track,library[+files.value].id)}
- kit.forEach(k=>by('paletteSelect').add(new Option(k[en?2:1],k[0])))
- by('paletteSelect').value=pen;by('paletteSelect').onchange=e=>{pen=e.target.value;helpTool()}
  by('upload').onchange=async e=>{
   try{const file=e.target.files[0];if(!file||file.size>100000)throw Error()
    const obj=JSON.parse(await file.text());if(!validTrack(obj))throw Error();openCourse(obj)
@@ -291,10 +346,24 @@ function editorPage(){
  board.onpointerdown=beginStroke;board.onpointermove=moveStroke
  board.onpointerup=endStroke;board.onpointercancel=()=>{drag=null;paint()}
  board.onwheel=e=>{e.preventDefault();zoomBy(e.deltaY>0?.88:1.13)}
- helpTool();paint()
+ helpTool();if(first)fitMap();else paint()
 }
 function helpTool(){
- tip(pen==='end'?tr('Napauta maali ajotasolle.','Tap a platform for the finish.'):tr('Vedä taso tai napauta lisätäksesi. Siirrä siirtää osia, Vieritä siirtää näkymää. Lähtö on kiinteä.','Drag or tap to place. Move edits objects, Pan moves the view. Start is fixed.'))
+ const k=kit.find(q=>q[0]===pen)
+ document.getElementById('toolName').textContent=tr('Työkalut','Tools')+' · '+k[en?2:1]+' ▾'
+ const picker=document.getElementById('picker')
+ picker.querySelectorAll('.toolGrid,h3').forEach(el=>el.remove())
+ picker.insertAdjacentHTML('beforeend',toolPicker())
+ const tips={
+  move:['Vedä osaa siirtääksesi sitä.','Drag an object to move it.'],
+  pan:['Vedä näkymää. Sovita näyttää koko radan.','Drag the view. Fit shows the full track.'],
+  erase:['Napauta poistettavaa osaa. Kumoa palauttaa sen.','Tap to remove an object. Undo restores it.'],
+  pen:['Piirrä maastoa vasemmalta oikealle.','Draw terrain from left to right.'],
+  end:['Napauta ajopintaa lähtöpaikan ulkopuolella. Uusi maali korvaa vanhan.','Tap a surface away from the start. This replaces the old finish.'],
+  ramp:['Napauta luodaksesi hyppyrin tai vedä haluamasi kaltevuus.','Tap to add a jump or drag to set its slope.'],
+  spring:['Vedä taso. Sen keskikohta ponnauttaa mopon ilmaan.','Drag a platform. Its centre launches the bike.']
+ }
+ tip(tips[pen]?word(tips[pen]):symbols[pen]?tr('Napauta haluamaasi paikkaa.','Tap to place the object.'):tr('Vedä alusta loppuun tai napauta lisätäksesi valmiin osan.','Drag from start to end or tap to place a preset section.'))
 }
 function fresh(){openCourse({name:tr('Uusi rata','New track'),zone:0,parts:[]});draft()}
 function draft(){try{localStorage.setItem(vault+'.draft',JSON.stringify({track:course,id:editId}))}catch{tip(tr('Tallennustila täynnä','Storage full'))}}
@@ -520,6 +589,7 @@ function reverseBike(){
 }
 turnPad.onclick=turn.onclick=reverseBike
 onkeydown=e=>{
+ if(document.querySelector?.('dialog[open]'))return
  if(menuMode==='editor'){if(e.key==='Escape')show('title');return}
  if(e.key==='Escape'){pause();return}
  if(menuMode){if(e.target.tagName==='BUTTON')return;if(e.key==='Enter'&&menuMode==='result'&&!e.repeat)game?retryMode():start(min(level+1,49));return}
@@ -614,7 +684,7 @@ function newRun(){
  prepare();db.started=hasCareer=true;wanted=browse=selected=level=game=0;save();show('map')
 }
 function resumeCareer(){
- game=0;selected=db.bike;wanted=db.last;browse=Math.floor(wanted/10);show('map')
+ game=0;selected=db.bike;wanted=careerTrack();browse=Math.floor(wanted/10);show('map')
 }
 function launch(m){
  if(!m){if(hasCareer)resumeCareer();else newRun();return}
@@ -631,7 +701,7 @@ function landingPage(mode){
  if(confirming){
   ui+='<p>'+tr('Uusi ura korvaa tämän selaimen tallennuksen, mopot, saavutukset ja ennätykset.','A new career replaces this browser’s progress, bikes, achievements and records.')+'</p>'+btn("show('title')",tr('Peruuta','Cancel'),'gas')+btn("newRun()",tr('Korvaa ja aloita','Replace and start'))
  }else{
-  if(hasCareer)ui+=btn('resumeCareer()',tr('Jatka  ·  ','Continue  ·  ')+word(tracks[db.last])+' →','gas')
+  if(hasCareer)ui+=btn('resumeCareer()',tr('Jatka  ·  ','Continue  ·  ')+word(tracks[careerTrack()])+' →','gas')
   ui+=btn(hasCareer?"show('confirm')":"newRun()",tr('Uusi peli','New game'),hasCareer?'':'gas')
   ui+=btn("show('modes')",tr('Pelimuodot','Game modes'))+btn("show('badges')",tr('Saavutukset','Achievements')+'　'+Object.keys(db.awards).length+'/'+badges.length)
   ui+=btn("show('editor')",tr('Kenttäeditori','Track editor'))+btn("show('controls')",tr('Ohjaus','Controls'))
@@ -822,11 +892,31 @@ function finish(){
  db.cash+=reward
  db.records[level]={...prev,best:min(prev.best||Infinity,time),all:all||!!prev.all,fast:fast||!!prev.fast,gear:gear||!!prev.gear}
  if(medals()===50)award(11)
+ delete db.activeTrack
  db.last=max(db.last,level<49&&available(level+1)?level+1:level)
  save()
 }
 function stars(r){return (r.best?'★':'☆')+(r.all?'★':'☆')+(r.fast?'★':'☆')}
 const btn=(action,title,cls='',disabled=false)=>'<button class="'+cls+'" onclick="'+action+'" '+(disabled?'disabled':'')+'>'+title+'</button>'
+function careerTrack(){
+ const i=db.activeTrack
+ return Number.isInteger(i)&&i>=0&&i<50&&available(i)?i:db.last
+}
+function upgradeGuide(){
+ const notes=[
+ ['Lisää kiihtyvyyttä ja huippunopeutta.','Improves acceleration and top speed.'],
+ ['Lisää vetoa pienissä nopeuksissa, etenkin mäkilähdöissä.','Adds low-speed pull for hill starts.'],
+ ['Pienempi massa parantaa kiihtyvyyttä ja helpottaa kallistamista.','Less mass improves acceleration and makes leaning easier.'],
+ ['Pidentää etujoustoa ja pehmentää etupyörän osumia.','Adds front travel and softens front-wheel impacts.'],
+ ['Pidentää takajoustoa ja antaa hypylle lisää voimaa.','Adds rear travel and power to jumps.'],
+ ['Rauhoittaa jousituksen pomppimista alastulossa.','Reduces suspension bounce after landing.'],
+ ['Parantaa pitoa kiihdyttäessä ja jarruttaessa.','Improves grip under power and braking.'],
+ ['Hidastaa nopeammin ennen reunoja ja tarkkoja hyppyjä.','Slows you faster before edges and precision jumps.'],
+ ['Nojaaminen kääntää mopoa tehokkaammin myös ilmassa.','Leaning rotates the bike faster, even in the air.'],
+ ['Mopo säilyttää pyörimisliikkeensä ilmassa pidempään.','Keeps the bike rotating longer in mid-air.']
+ ]
+ return sheet('upgradeBox',tr('Viritysopas','Upgrade guide'),'<p>'+tr('Radan kaksi suositeltua osaa antavat kumpikin 2 pistettä tasoa kohti. Muista saat yhden.','Each level of either recommended part adds 2 points for this track. Others add 1.')+'</p><dl>'+parts.map((p,i)=>'<dt>'+word(p)+'</dt><dd>'+word(notes[i])+'</dd>').join('')+'</dl>')
+}
 function show(mode){
  menuMode=mode;syncSound();Object.keys(keys).forEach(k=>keys[k]=0);panel.hidden=true
  lobby.hidden=!mode;document.body.classList.toggle('menu',!!mode)
@@ -852,18 +942,20 @@ function show(mode){
   const t=specialties[typeFor(wanted)]
   html+='<h2>'+word(tracks[wanted])+'</h2><p>'+fleet[db.bike][0]+' · '+summary(wanted,db.bike)+'</p><p>'+tr('Virityspisteitä puuttuu ','More performance points needed: ')+(need(wanted)-rating(wanted))+'. '+tr('Muut osat antavat yhden pisteen. Voit myös vaihtaa mopoa tai kerätä rahaa vanhoilta radoilta.','Other parts add one point. Switch bikes or replay earlier courses for cash.')+'</p>'+garage+' '+map
  }else if(mode==='map'){
+  const active=careerTrack()
+  html=btn('start('+active+')','▶ '+tr('Aja','Ride')+' · '+(active+1)+' · '+word(tracks[active]),'gas quickRide')+html
   html+='<p>'+tr('Pidä E pohjassa ja vapauta hypätäksesi. Jarruta reunalla yhden renkaan varaan. Käänny ⇄-merkillä.','Hold E and release to jump. Brake on a lip to hang by one wheel. Turn at ⇄ signs.')+' · ● +2　✦ +5　⚙ +20 '+tr('kerran / rata','once per track')+'</p>'
   html+='<nav><h2>'+tr('Maailmat','Worlds')+'</h2><span></span>'+garage+'</nav><div class="grid worlds">'
   worlds.forEach((p,j)=>html+=btn('browse='+j+';show(\'map\')','<div style="background:linear-gradient(130deg,'+p[2]+','+p[3]+')">'+(openWorld(j)?'0'+(j+1):'🔒')+'</div>'+word(p)+'<small>'+count(j)+' / 10</small>',j===browse?'sel':'',!openWorld(j)))
   html+='</div><p>'+worlds[browse][9+Number(en)]+' · '+tr('Uusi maailma 8 läpäisyllä','Clear 8 to unlock next world')+'</p><div class="grid">'
   for(let j=browse*10;j<browse*10+10;j++){
    let r=record(j)
-   html+=btn('start('+j+')','<small>'+(j+1)+(j%10===9?' / MASTER':'')+'</small>'+routeIcon(j)+word(tracks[j])+'<small>'+(available(j)?stars(r)+(r.gear?' ⚙':''):'🔒')+'</small>'+(available(j)&&need(j)?'<small style="color:'+(eligible(j)?'#abeebc':'#ffb476')+'">'+word(specialties[typeFor(j)])+' '+rating(j)+'/'+need(j)+'</small>':'')+(r.best?r.best.toFixed(2)+' s':''),j===db.last?'sel':'',!available(j))
+   html+=btn('start('+j+')','<small>'+(j+1)+(j%10===9?' / MASTER':'')+'</small>'+routeIcon(j)+word(tracks[j])+'<small>'+(available(j)?stars(r)+(r.gear?' ⚙':''):'🔒')+'</small>'+(available(j)&&need(j)?'<small style="color:'+(eligible(j)?'#abeebc':'#ffb476')+'">'+word(specialties[typeFor(j)])+' '+rating(j)+'/'+need(j)+'</small>':'')+(r.best?r.best.toFixed(2)+' s':''),j===careerTrack()?'sel':'',!available(j))
   }
-  html+='</div><nav>'+btn('start('+db.last+')',tr('Aja','Ride')+'  →  '+word(tracks[db.last]),'gas')+btn('start('+browse*10+',true)',tr('Harjoittelu ⚙','Practice ⚙'))+'<span></span>'+fleet[db.bike][0]+'</nav><p>'+tr('↑ kaasu · ↓ jarru · ← → nojaa · E ponnistus · välilyönti käännä · C tasolle (+3 s) · Esc tauko','↑ throttle · ↓ brake · ← → lean · E jump · Space turn · C recover (+3 s) · Esc pause')+'</p>'
+  html+='</div><nav>'+btn('start('+careerTrack()+')',tr('Aja','Ride')+'  →  '+word(tracks[careerTrack()]),'gas')+btn('start('+browse*10+',true)',tr('Harjoittelu ⚙','Practice ⚙'))+'<span></span>'+fleet[db.bike][0]+'</nav><p>'+tr('↑ kaasu · ↓ jarru · ← → nojaa · E ponnistus · välilyönti käännä · C tasolle (+3 s) · Esc tauko','↑ throttle · ↓ brake · ← → lean · E jump · Space turn · C recover (+3 s) · Esc pause')+'</p>'
  }else if(mode==='garage'){
   const f=fleet[selected],levels=db.owned[selected]
-  html+='<nav><h2>'+tr('Autotalli','Garage')+'</h2><span></span>'+map+'</nav><div class="grid">'
+  html+='<nav><h2>'+tr('Autotalli','Garage')+'</h2>'+btn("popup('upgradeBox')",'? '+tr('Viritysopas','Upgrade guide'),'guideBtn')+upgradeGuide()+'<span></span>'+map+'</nav><div class="grid">'
   fleet.forEach(([name,color,price],j)=>html+=btn('selected='+j+';show(\'garage\')','<div style="color:'+color+'"><canvas class="preview" width="360" height="236"></canvas></div>'+name+'<small>'+(j===db.bike?'✓':db.owned[j]?tr('Omistettu','Owned'):medals()<unlocks[j]?'🔒 '+medals()+'/'+unlocks[j]+tr(' rataa',' tracks'):'● '+price)+'</small>',selected===j?'sel':''))
   html+='</div><nav>'+f[10+Number(en)]+'<span></span>'+btn('choose()',levels?tr('Valitse','Equip'):tr('Osta','Buy')+' ● '+f[2],'gas',db.bike===selected||(!levels&&(db.cash<f[2]||medals()<unlocks[selected])))+'</nav>'
   html+='<p>'+tr('Perusarvot · teho / ketteryys / massa / jarrut','Base ratings · power / agility / mass / brakes')+' · '+f.slice(4,8).map(n=>Math.round(n*100)).join(' / ')+'</p>'
@@ -913,9 +1005,10 @@ function retryMode(){if(game===7){trial();return}if(game===5||game===3)launch(ga
 function start(i,p=false,m=p?4:0){
  if((m===0||m===1)&&!available(i))return
  game=m
- if(!game){hasCareer=db.started=true;save()}
+ if(!game){hasCareer=db.started=true}
  wanted=i
- if(game<=1&&!eligible(i)){selected=db.bike;show('require');return}
+ if(game<=1&&!eligible(i)){if(!game)save();selected=db.bike;show('require');return}
+ if(!game){db.activeTrack=i;save()}
  level=i;browse=Math.floor(i/10);practice=p;tune.hidden=!p
  build();reset();show('')
 }
