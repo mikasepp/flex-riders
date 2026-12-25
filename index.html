@@ -31,7 +31,10 @@ footer button.down{transform:translateY(3px);filter:brightness(1.3);box-shadow:n
 .tablet footer{bottom:var(--reach,16vh);left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right))}
 .tablet footer div:first-child,.phone.portrait footer div:first-child{display:grid;grid-template-columns:repeat(2,var(--pad))}
 .tablet #jump,.phone.portrait #jump{grid-column:1/3;justify-self:start}
-.tablet footer div:last-child,.phone.portrait footer div:last-child{flex-direction:column-reverse}
+.phone #turn,.tablet #turn{display:none}
+footer div:last-child{display:grid;grid-template-columns:repeat(2,var(--pad))}
+#turnPad{grid-column:1/-1;justify-self:end;background:#273957ed;font-size:18px;white-space:nowrap}
+.portrait footer div:last-child{grid-template-columns:var(--pad)}
 .phone.portrait footer{bottom:max(30px,env(safe-area-inset-bottom))}
 .phone header,.tablet header{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));gap:5px}
 .phone header button,.tablet header button{min-width:44px;min-height:44px}
@@ -52,7 +55,7 @@ footer button.down{transform:translateY(3px);filter:brightness(1.3);box-shadow:n
 .retryLarge{display:block;margin:20px auto;font-size:20px;padding:18px 30px}.menu #again{display:none!important}</style>
 <canvas id=c></canvas><header><b>FLEX <i>RIDERS</i></b><span></span><output id=hud></output><button id=home>☰</button><button id=turn>⇄</button><button id=lang>EN</button><button id=tune>⚙</button><button hidden id=backDeck>↶ C</button><button id=retry>↻ R</button></header>
 <aside id=msg></aside>
-<button hidden id=again></button><footer><div><button data-k=e id=jump></button><button data-k=a>◀</button><button data-k=d>▶</button></div><div><button data-k=s id=stopper></button><button data-k=w class=gas id=gas></button></div></footer>
+<button hidden id=again></button><footer><div><button data-k=e id=jump></button><button data-k=a>◀</button><button data-k=d>▶</button></div><div><button id=turnPad>⇄</button><button data-k=s id=stopper></button><button data-k=w class=gas id=gas></button></div></footer>
 <section hidden id=panel><label id=l1></label><input id=spring type=range min=60 max=260 value=96><label id=l2></label><input id=damp type=range min=3 max=24 value=7><label id=l3></label><input id=gravity type=range min=600 max=1800 value=1150><button id=ok>OK</button></section>
 <main hidden id=lobby></main><script>
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
@@ -394,7 +397,7 @@ const key=e=>({arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'})[e.key.to
 function reverseBike(){
  if(!state&&panel.hidden&&!menuMode)dir=-dir
 }
-turn.onclick=reverseBike
+turnPad.onclick=turn.onclick=reverseBike
 onkeydown=e=>{
  if(menuMode==='editor'){if(e.key==='Escape')show('title');return}
  if(e.key==='Escape'){pause();return}
@@ -1186,6 +1189,8 @@ function draw(){
  renderBike(g,ride,x,y,a,dir,wheels,lean,charge)
  g.restore()
  turn.textContent=dir>0?'⇄ →':'← ⇄'
+ turnPad.textContent=turn.textContent
+ turnPad.title=tr('Vaihda suuntaa','Turn around')
  turn.title=tr('Vaihda suuntaa (välilyönti)','Turn around (Space)')
  hud.value=(practice?tr('Treeni','Practice'):'#'+(level+1))+'　● '+(total-coins.size)+'/'+total+(gear?' ⚙':'')+'　'+time.toFixed(1)+' / '+goal+' s'
  if(game===7)hud.value='● '+(total-coins.size)+'/'+total+' · '+time.toFixed(1)+' s'
