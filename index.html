@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.9</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.10</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -86,6 +86,16 @@ footer button.down{transform:translateY(3px);filter:brightness(1.3);box-shadow:n
 #spray .coats i{display:block;border-radius:6px;height:18px;margin-bottom:4px}
 #spray button[aria-pressed=true]{border-color:#daff42;box-shadow:inset 0 0 0 1px #daff42}
 @media(max-height:500px){#spray .paintTop{top:64px}#paintBuy p{display:inline;margin:5px}}
+.starCard{background:radial-gradient(ellipse at top,#344871,#11203a 80%);text-align:center;border:1px solid #51678a;border-radius:16px;padding:14px;margin-bottom:12px;font-size:16px}
+.awardStars{font:bold clamp(44px,9vmin,76px)/1.15 system-ui;letter-spacing:.08em;color:#ffdb58;text-shadow:0 3px #90550d,0 0 18px #ffa82642}
+.awardStars em{font-style:normal;color:#a0b1cb;text-shadow:none}
+.starCard strong{font-size:clamp(20px,4vmin,28px);color:#fff3be}
+.runStars{margin:12px auto 4px;color:#c4e7ff}
+.goalRow{display:flex;justify-content:space-between;text-align:left;gap:6px;max-width:460px;margin:auto;padding:7px 0;border-bottom:1px solid #ffffff26}
+.goalRow div:last-child{white-space:nowrap}
+.hit{color:#caff68}.prior{color:#ffdc67}.miss{color:#ffc4ac}
+.tally{margin-top:12px;color:#e3efff}
+@media(max-width:500px),(max-height:500px){.starCard{padding:9px;font-size:13px}.goalRow{padding:5px 0}.runStars,.tally{margin-top:6px}}
 </style>
 <canvas id=c></canvas><header><b>FLEX <i>RIDERS</i></b><span></span><output id=hud></output><button id=home>☰</button><button id=turn>⇄</button><button id=lang>EN</button><button id=tune>⚙</button><button hidden id=backDeck>↶</button><button id=retry>↻</button></header>
 <aside id=msg></aside>
@@ -95,7 +105,7 @@ footer button.down{transform:translateY(3px);filter:brightness(1.3);box-shadow:n
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
-const version='0.8.9'
+const version='0.8.10'
 const clips=[]
 let backgrounded=false
 function inactive(){return backgrounded||document.hidden}
@@ -936,6 +946,23 @@ function finish(){
  db.last=max(db.last,level<49&&available(level+1)?level+1:level)
  save()
 }
+function starCard(){
+ const r=record(level)
+ const goals=[
+  [tr('Maali','Finish'),true,!!r.best],
+  [tr('Kolikot ja timantit','Coins and diamonds')+' · '+(total-coins.size)+' / '+total,coins.size===0,r.all],
+  [tr('Tavoiteaika','Target time')+' · '+time.toFixed(2)+' / '+goal+' s',time<=goal,r.fast]
+ ]
+ const count=goals.filter(g=>g[2]).length
+ const run=goals.filter(g=>g[1]).length
+ return '<div class="starCard"><div>'+tr('Maali','Finish')+' · '+(level+1)+' · '+word(tracks[level])+'</div>'+
+ '<div class="awardStars" aria-hidden="true">'+'★'.repeat(count)+'<em>'+'☆'.repeat(3-count)+'</em></div>'+
+ '<strong>'+tr('Radan tähdet','Track stars')+' '+count+' / 3</strong>'+
+ '<div class="runStars">'+tr('Tämä ajo','This run')+' · '+run+' / 3</div>'+
+ goals.map(([name,now,earned])=>'<div class="goalRow"><div>'+name+'</div><div class="'+(now?'hit':earned?'prior':'miss')+'">'+
+ (now?tr('✓ Nyt','✓ This run'):earned?tr('★ Aiemmin','★ Earlier'):tr('☆ Puuttuu','☆ Missing'))+'</div></div>').join('')+
+ '<div class="tally">+ ● '+reward+'　⚙ '+Number(gear)+' / 1　'+tr('Ennätys','Best')+' '+r.best.toFixed(2)+' s</div></div>'
+}
 function stars(r){return (r.best?'★':'☆')+(r.all?'★':'☆')+(r.fast?'★':'☆')}
 const btn=(action,title,cls='',disabled=false)=>'<button class="'+cls+'" onclick="'+action+'" '+(disabled?'disabled':'')+'>'+title+'</button>'
 function careerTrack(){
@@ -1048,6 +1075,7 @@ function show(mode){
  if(mode==='controls'){lobby.innerHTML='<article>'+btn("show('title')",tr('Alkuvalikko','Title'))+controlOptions()+'</article>';return}
  if(!mode){document.activeElement?.blur();return}
  const wallet='● '+db.cash
+ let resultNav=''
  let html='<nav><b>FLEX <i>RIDERS</i></b><small>'+version+'</small><span></span><strong>'+wallet+'</strong>'+btn('swap()',en?'FI':'EN')+'</nav>'
  html+='<nav>'+btn("toggleAudio('silent')",tr('Musiikki','Music')+(db.silent?' ○':' ●'))+btn("toggleAudio('quiet')",tr('Äänet','Sounds')+(db.quiet?' ○':' ●'))+'</nav>'
  html+='<nav>'+btn("show('title')",tr('Alkuvalikko','Title'))+btn("show('modes')",tr('Pelimuodot','Modes'))+btn("show('badges')",tr('Saavutukset','Achievements'))+btn("toggleAudio('hideGhost')",tr('Haamu','Ghost')+(touchUI?' ':' G ')+(db.hideGhost?'○':'●'))+'</nav>'
@@ -1084,19 +1112,20 @@ function show(mode){
   }
   html+='<nav>'+btn('start('+wanted+')',tr('Aja','Ride')+' → '+word(tracks[wanted]),'gas')+'</nav>'
  }else{
-  html+='<h2>'+(game===7?tr('Koeajo','Test ride'):word(tracks[level]))+' · '+(mode==='pause'?tr('Tauko','Pause'):practice?tr('Harjoittelu','Practice'):state==='crash'?tr('Ajo päättyi','Run over'):tr('Maali','Finish')+' '+(game?'':stars(record(level))))+'</h2><p>'+time.toFixed(2)+' / '+goal+' s　 ● '+(total-coins.size)+' / '+total+'　⚙ '+(+gear)+' / 1</p>'
+  if(mode==='result'&&!game){resultNav=html;html=starCard()}
+  else html+='<h2>'+(game===7?tr('Koeajo','Test ride'):word(tracks[level]))+' · '+(mode==='pause'?tr('Tauko','Pause'):practice?tr('Harjoittelu','Practice'):state==='crash'?tr('Ajo päättyi','Run over'):tr('Maali','Finish'))+'</h2><p>'+time.toFixed(2)+' / '+goal+' s　 ● '+(total-coins.size)+' / '+total+'　⚙ '+(+gear)+' / 1</p>'
   if(game===7)html+='<h2 id="courseName"></h2>'+btn("show('editor')",tr('← Takaisin editoriin','← Back to editor'),'gas')
   else if(game)html+='<h2>'+word(games[game])+' · '+recordText+'</h2>'
   if(game===5&&state==='win'&&level<49)html+=btn('start('+(level+1)+',false,5)',tr('Seuraava','Next'),'gas')
   if(mode==='result'&&!game){
    fleet.forEach((f,j)=>{if(j&&!db.owned[j]&&medals()===unlocks[j])html+='<p>✓ '+f[0]+tr(' ostettavissa autotallista',' available in the garage')+'</p>'})
-   html+='<h2>+ ● '+reward+'</h2><p>'+tr('Ennätys','Best')+' '+record(level).best.toFixed(2)+' s · '+tr('Tähdet: maali, kaikki kolikot, tavoiteaika','Stars: finish, all coins, target time')+'</p>'
    if(count(zone)>=8&&zone<4)html+='<p>✓ '+word(worlds[zone+1])+' '+tr('avoinna','unlocked')+'</p>'
    wanted=min(level+1,49);if(level<49)html+=btn('start('+(level+1)+')',tr('Seuraava','Next')+' →','gas')
   }
   if(mode==='pause')html+=btn("show('')",tr('Jatka','Resume'),'gas')
   html+=' '+btn('retryMode()',tr('↻ Yritä uudelleen','↻ Try again'),state==='crash'?'gas retryLarge':'')+' '+map+' '+garage
  }
+ html+=resultNav
  lobby.innerHTML='<article>'+html+'</article>';lobby.scrollTop=0
  if(document.getElementById?.('courseName'))document.getElementById('courseName').textContent=course.name
  if(mode==='garage')document.querySelectorAll('.preview').forEach((el,j)=>{
