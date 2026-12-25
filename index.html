@@ -79,11 +79,12 @@ function unlockMixer(){
  try{
   if(!mixer){
    try{if(window.navigator?.audioSession)window.navigator.audioSession.type="playback"}catch{}
-   mixer=new Context()
+   mixer=new Context({latencyHint:'interactive'})
    const prime=mixer.createBufferSource()
    prime.buffer=mixer.createBuffer(1,1,mixer.sampleRate)
    prime.connect(mixer.destination)
    prime.start()
+   if(!db.quiet)loadLoop(5).catch(()=>buffers.delete(5))
   }
   if(mixer.state!=='running')mixer.resume().catch(()=>{})
  }catch{}
@@ -99,6 +100,13 @@ function stopLoop(i){
  loops.delete(i)
  clips[i]?.pause()
 }
+function loadLoop(i){
+ if(!buffers.has(i))buffers.set(i,fetch('audio/'+i+'.mp3').then(r=>{
+  if(!r.ok)throw Error('Missing audio')
+  return r.arrayBuffer()
+ }).then(data=>mixer.decodeAudioData(data)))
+ return buffers.get(i)
+}
 function startLoop(i,volume){
  if(loops.has(i))return
  const loop={volume,rate:1}
@@ -109,11 +117,7 @@ function startLoop(i,volume){
   if(i===5&&clips[i])clips[i].preservesPitch=false
  }
  if(!mixer)return fallback()
- if(!buffers.has(i))buffers.set(i,fetch('audio/'+i+'.mp3').then(r=>{
-  if(!r.ok)throw Error('Missing audio')
-  return r.arrayBuffer()
- }).then(data=>mixer.decodeAudioData(data)))
- buffers.get(i).then(buffer=>{
+ loadLoop(i).then(buffer=>{
   if(loops.get(i)!==loop)return
   const src=mixer.createBufferSource(),gain=mixer.createGain()
   src.buffer=buffer;src.loop=true
@@ -123,14 +127,24 @@ function startLoop(i,volume){
   Object.assign(loop,{src,gain})
  }).catch(()=>{buffers.delete(i);fallback()})
 }
-function updateEngine(){
+function driveKey(k,value){
+ const changed=keys[k]!==value
+ keys[k]=value
+ if(k==='w'&&changed&&!menuMode){
+  if(value&&mixer&&mixer.state!=='running')unlockMixer()
+  updateEngine(!!value)
+ }
+}
+function updateEngine(attack=false){
  const loop=loops.get(5)
  if(!loop)return
  const rate=Math.min(2.4,.85+Math.abs(v)/670+(keys.w?.24:0))
  const volume=state?0:keys.w?.54:.29
  if(loop.src){
-  if(rate!==loop.rate)loop.src.playbackRate.setTargetAtTime(rate,mixer.currentTime,.045)
-  if(volume!==loop.volume)loop.gain.gain.setTargetAtTime(volume,mixer.currentTime,.025)
+  if(attack){
+   loop.src.playbackRate.setValueAtTime(rate,mixer.currentTime)
+  }else if(rate!==loop.rate)loop.src.playbackRate.setTargetAtTime(rate,mixer.currentTime,.045)
+  if(volume!==loop.volume)loop.gain.gain.setTargetAtTime(volume,mixer.currentTime,attack?.002:.025)
  }else if(clips[5]){
   clips[5].playbackRate=rate;clips[5].volume=volume
  }
@@ -475,12 +489,12 @@ onkeydown=e=>{
 
  if(e.code==='Space'||e.key===' '){e.preventDefault();if(!e.repeat)reverseBike();return}
  if(key(e)==='c'&&!e.repeat)rewind()
- if(key(e)==='r')reset();keys[key(e)]=1}
-onkeyup=e=>keys[key(e)]=0
+ if(key(e)==='r')reset();driveKey(key(e),1)}
+onkeyup=e=>driveKey(key(e),0)
 onblur=()=>{Object.keys(keys).forEach(k=>keys[k]=0);if(!menuMode&&!state)show('pause')}
 for(const b of document.querySelectorAll('[data-k]')){
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);b.classList.add('down');keys[b.dataset.k]=1}
- b.onpointercancel=b.onlostpointercapture=b.onpointerup=()=>{b.classList.remove('down');keys[b.dataset.k]=0}
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);b.classList.add('down');driveKey(b.dataset.k,1)}
+ b.onpointercancel=b.onlostpointercapture=b.onpointerup=()=>{b.classList.remove('down');driveKey(b.dataset.k,0)}
 }
 const worlds=[
  ['Metsäharjut','Forest Hills','#444882','#fc968e','#ffde91','#925a7e','#53446a','#283453','#b4ed64','Harjut ja metsäpolut','Rolling woodland trails'],
