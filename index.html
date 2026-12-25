@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.7</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.8</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -97,7 +97,7 @@ footer div:last-child{display:grid;grid-template-columns:repeat(2,var(--pad))}
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
-const version='0.8.7'
+const version='0.8.8'
 const clips=[]
 let backgrounded=false
 function inactive(){return backgrounded||document.hidden}
@@ -593,7 +593,7 @@ function drawItems(){
 function rewind(){
  if(menuMode||!checkpoint||![0,4,7].includes(game))return
  const s=decks[checkpoint]
- stage=checkpoint;x=(s.l+s.r)/2;dir=s.d;y=camY=surface(s,x)-79
+ coastDeck=null;stage=checkpoint;x=(s.l+s.r)/2;dir=s.d;y=camY=surface(s,x)-79
  v=u=w=a=lean=charge=combo=flight=boostDelay=steady=0
  again.hidden=true;cling=null;state='';syncSound();time+=3;previousContact=2
  for(const t of wheels){t.z=tireFloor(s,x+t.side);t.s=0}
@@ -602,7 +602,9 @@ function rewind(){
 function burst(px,py,col){
  for(let j=0;j<10;j++)sparks.push({x:px,y:py,v:cos(j*2.4)*123,u:sin(j*2.4)*113-68,t:.42,col})
 }
+let coastDeck=null,coastTime=0
 function reset(inRace=true){
+ coastDeck=null
  again.hidden=true;Object.keys(keys).forEach(k=>keys[k]=0);if(game===7)customBuild()
  checkpoint=steady=0;sparks=[];resetMode(inRace)
  dir=1;look=.34;x=v=u=a=w=charge=lean=time=0;y=-78;state=''
@@ -1161,6 +1163,30 @@ function hitHelmet(){
  const hx=lean*16+dir*11,hy=-60+charge*12
  return y+hx*sin(a)+hy*cos(a)>=limit(x+hx*cos(a)-hy*sin(a),16)
 }
+// A rolling departure unloads the front suspension before the rear tire leaves.
+
+function rollGravity(){
+ if(keys.s||keys.e||charge||cling||Math.abs(v)<160||cos(a)<.55){
+  coastDeck=null
+  return 1
+ }
+ if(previousContact&&stage>0&&stage<decks.length){
+  const s=decks[stage],d=Math.sign(v)
+  const lead=x+axle(d*bike[3]),edge=d>0?s.r:s.l
+  const over=(lead-edge)*d
+  if(over>=0&&over<2*bike[3]+30&&wheels.some(t=>{
+   const p=x+axle(t.side)
+   return p>=s.l-30&&p<=s.r+30&&Math.abs(t.z-tireFloor(s,p))<5
+  })){
+   if(coastDeck!==s){coastDeck=s;coastTime=0}
+  }else if(coastDeck!==s||over<0)coastDeck=null
+ }else if(previousContact)coastDeck=null
+ if(!coastDeck)return 1
+ coastTime+=dt
+ const speed=min(1,(Math.abs(v)-160)/115)
+ const fade=max(0,min(1,(.78-coastTime)/.26))
+ return 1-.56*speed*fade
+}
 function step(){
  if(menuMode||state||!panel.hidden)return
  for(const s of decks)if(s.lift){
@@ -1174,7 +1200,7 @@ function step(){
  const tilt=.95*((keys.d||0)-(keys.a||0))
  lean+=(tilt-lean)*.095
  if(v||keys.w||keys.e||tilt||time)time+=dt
- const grav=practice?+gravity.value:1150
+ const grav=(practice?+gravity.value:1150)*rollGravity()
  const patch=special(x),grip=bike[9]+.023*up[6],oldHead=helmet()
  let force=grav,torque=tilt*(previousContact?62:34)*bike[5]*(1+.032*up[8])/mass,contact=0,slope=0,held=null
  boostDelay=max(0,boostDelay-dt)
@@ -1209,6 +1235,7 @@ function step(){
  if(keys.e)charge=min(1,charge+dt*2.9)
  const release=!keys.e&&charge>.03&&(contact||flight<.08)
  if(pad||release){
+  coastDeck=null
   if(release&&++jumps>=5)award(12)
   const kick=pad?838:(215+charge*505)*(1+.014*up[4])/Math.pow(mass,.04)+(combo?68:0)
   u=-kick;for(const tire of wheels)tire.s=-kick
