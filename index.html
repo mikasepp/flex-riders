@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.18</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.19</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -158,7 +158,7 @@ footer div{flex-shrink:0}
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
-const version='0.8.18'
+const version='0.8.19'
 const clips=[]
 let backgrounded=false
 function inactive(){return backgrounded||document.hidden}
@@ -168,7 +168,7 @@ function leaveGame(){
  for(const i of loops.keys())stopLoop(i)
  clips.forEach(s=>s.pause())
  if(mixer&&mixer.state==='running')mixer.suspend().catch(()=>{})
- Object.keys(keys).forEach(k=>keys[k]=0)
+ clearDrive()
  if(!menuMode&&!state)show('pause')
 }
 function returnGame(){
@@ -677,7 +677,7 @@ function burst(px,py,col){
 let coastDeck=null,coastTime=0
 function reset(inRace=true){
  coastDeck=null
- again.hidden=true;Object.keys(keys).forEach(k=>keys[k]=0);if(game===7)customBuild()
+ again.hidden=true;clearDrive();if(game===7)customBuild()
  checkpoint=steady=0;sparks=[];resetMode(inRace)
  dir=1;look=.34;x=v=u=a=w=charge=lean=time=0;y=-78;state=''
  wheels=[-bike[3],bike[3]].map(side=>({side,z:-32.1,s:0}))
@@ -703,13 +703,65 @@ onkeydown=e=>{
 
  if(e.code==='Space'||e.key===' '){e.preventDefault();if(!e.repeat)reverseBike();return}
  if(key(e)==='c'&&!e.repeat)rewind()
- if(key(e)==='r'){reset();syncSound()}driveKey(key(e),1)}
-onkeyup=e=>driveKey(key(e),0)
-onblur=()=>{Object.keys(keys).forEach(k=>keys[k]=0);if(!menuMode&&!state)show('pause')}
+ if(key(e)==='r'){reset();syncSound()}keyboardHeld.add(key(e));driveKey(key(e),1)}
+onkeyup=e=>{
+ const k=key(e)
+ keyboardHeld.delete(k)
+ for(const {button} of heldPads.values())if(button.dataset.k===k)return
+ driveKey(k,0)
+}
+onblur=()=>{clearDrive();if(!menuMode&&!state)show('pause')}
+const heldPads=new Map(),keyboardHeld=new Set()
+function clearDrive(){
+ for(const {button} of heldPads.values())button.classList.remove('down')
+ heldPads.clear();keyboardHeld.clear()
+ Object.keys(keys).forEach(k=>keys[k]=0)
+ charge=0
+}
+function releasePad(id,cancelled){
+ const press=heldPads.get(id)
+ if(!press)return
+ heldPads.delete(id)
+ const b=press.button,k=b.dataset.k
+ for(const other of heldPads.values())if(other.button===b)return
+ b.classList.remove('down')
+ if(keyboardHeld.has(k))return
+ if(cancelled&&k==='e')charge=0
+ driveKey(k,0)
+}
+function releasePointer(e){
+ releasePad(e.pointerId,e.type!=='pointerup')
+}
+// Touch.target stays on the original button even when the finger slides off.
+// Reconcile with Safari's active touches if a pointer release never arrived.
+function checkTouches(e){
+ for(const [id,p] of heldPads){
+  if(!p.touch)continue
+  let active=false
+  for(let i=0;i<e.touches.length;i++){
+   if(e.touches[i].target===p.button){active=true;break}
+  }
+  if(!active)releasePad(id,e.type!=='touchend')
+ }
+}
+if(typeof window!=='undefined'){
+ for(const type of ['pointerup','pointercancel'])window.addEventListener(type,releasePointer,true)
+ for(const type of ['touchstart','touchend','touchcancel','touchmove'])
+  window.addEventListener(type,checkTouches,{capture:true,passive:true})
+}
 for(const b of document.querySelectorAll('[data-k]')){
  b.onselectstart=b.oncontextmenu=e=>e.preventDefault()
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('down');driveKey(b.dataset.k,1)}
- b.onpointercancel=b.onlostpointercapture=b.onpointerup=()=>{b.classList.remove('down');driveKey(b.dataset.k,0)}
+ b.onpointerdown=e=>{
+  e.preventDefault()
+  releasePad(e.pointerId,true)
+  heldPads.set(e.pointerId,{button:b,touch:e.pointerType==='touch'})
+  // Window listeners still handle release if capture is unavailable.
+  try{b.setPointerCapture(e.pointerId)}catch{}
+  b.classList.add('down');driveKey(b.dataset.k,1)
+ }
+ b.onlostpointercapture=e=>{
+  if(heldPads.get(e.pointerId)?.button===b)releasePointer(e)
+ }
 }
 const worlds=[
  ['Metsäharjut','Forest Hills','#444882','#fc968e','#ffde91','#925a7e','#53446a','#283453','#b4ed64','Harjut ja metsäpolut','Rolling woodland trails'],
@@ -1217,7 +1269,7 @@ function upgradeGuide(){
  return sheet('upgradeBox',tr('Viritysopas','Upgrade guide'),'<p>'+tr('Valitse osat ajotyylisi mukaan. Mitalit ratkaisee aika.','Tune for your riding style. Your time decides the medal.')+'</p><dl>'+parts.map((p,i)=>'<dt>'+word(p)+'</dt><dd>'+word(notes[i])+'</dd>').join('')+'</dl>')
 }
 function show(mode){
- menuMode=mode;syncSound();Object.keys(keys).forEach(k=>keys[k]=0);panel.hidden=true
+ menuMode=mode;syncSound();clearDrive();panel.hidden=true
  lobby.hidden=!mode;document.body.classList.toggle('menu',!!mode)
  if(typeof window!=='undefined'){
   fitControls()
