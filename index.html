@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Flex Riders • 0.12.0</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Flex Riders • 0.13.0</title>
 <style>
 *{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -160,7 +160,7 @@ footer div{flex-shrink:0}
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
-const version='0.12.0'
+const version='0.13.0'
 const clips=[]
 let backgrounded=false
 function inactive(){return backgrounded||document.hidden}
@@ -312,12 +312,12 @@ function updateEngine(attack=false){
 }
 function syncSound(){
  if(inactive())return
- for(const i of loops.keys())if(menuMode||(i===5?db.quiet:db.silent||i!==zone))stopLoop(i)
- if(menuMode||db.quiet)clips.forEach((s,i)=>{if(i>5)s.pause()})
+ for(const i of loops.keys())if(menuMode||(i===5?db.quiet:db.silent||i!==(zone===5?9:zone)))stopLoop(i)
+ if(menuMode||db.quiet)clips.forEach((s,i)=>{if(i>5&&i!==9)s.pause()})
  if(!menuMode){
   if(!db.silent||!db.quiet)unlockMixer()
   if(!db.quiet)startLoop(5,.16)
-  if(!db.silent)startLoop(zone,.24)
+  if(!db.silent)startLoop(zone===5?9:zone,.24)
  }
 }
 function toggleAudio(key){db[key]=!db[key];save();show(menuMode)}
@@ -435,7 +435,7 @@ function editorPage(){
  const by=id=>document.getElementById(id)
  by('trackName').value=course.name
  by('trackName').oninput=e=>{course.name=e.target.value;draft()}
- worlds.forEach((w,i)=>by('theme').add(new Option(word(w),i)))
+ worlds.slice(0,5).forEach((w,i)=>by('theme').add(new Option(word(w),i)))
  by('theme').value=course.zone;by('theme').onchange=e=>{course.zone=+e.target.value;draft();paint()}
  const files=by('files')
  files.add(new Option(tr('Avaa tallennus','Open saved track'),-1))
@@ -666,7 +666,7 @@ function drawItems(){
 }
 function rewind(){
  if(menuMode||!checkpoint||![0,4,7].includes(game))return
- netInvalid=true;const s=decks[checkpoint]
+ netInvalid=true;slide=null;const s=decks[checkpoint]
  coastDeck=null;stage=checkpoint;x=(s.l+s.r)/2;dir=s.d;y=camY=surface(s,x)-79
  v=u=w=a=lean=charge=combo=flight=boostDelay=steady=0
  again.hidden=true;cling=null;state='';syncSound();time+=3;previousContact=2
@@ -679,7 +679,7 @@ function burst(px,py,col){
 let coastDeck=null,coastTime=0
 function reset(inRace=true){netTrace="";netInvalid=false;netRun=null
  coastDeck=null
- again.hidden=true;clearDrive();if(game===7)customBuild()
+ again.hidden=true;clearDrive();if(game===7)customBuild();rigging()
  checkpoint=steady=0;sparks=[];resetMode(inRace)
  dir=1;look=.34;x=v=u=a=w=charge=lean=time=0;y=-78;state=''
  wheels=[-bike[3],bike[3]].map(side=>({side,z:-32.1,s:0}))
@@ -699,7 +699,7 @@ onkeydown=e=>{
  if(document.querySelector?.('dialog[open]'))return
  if(menuMode==='editor'){if(e.key==='Escape')show('title');return}
  if(e.key==='Escape'){pause();return}
- if(menuMode){if(e.target.tagName==='BUTTON')return;if(e.key==='Enter'&&menuMode==='result'&&!e.repeat)game?retryMode():start(min(level+1,49));return}
+ if(menuMode){if(e.target.tagName==='BUTTON')return;if(e.key==='Enter'&&menuMode==='result'&&!e.repeat)game?retryMode():start(min(level+1,59));return}
  if(key(e)==='g'&&!e.repeat){db.hideGhost=!db.hideGhost;save();return}
  if(e.key.startsWith('Arrow'))e.preventDefault()
 
@@ -804,6 +804,7 @@ const worlds=[
  ['Tuliharjanne','Inferno Ridge','#250f3d','#ab3054','#ff7626','#762746','#501b3c','#28172e','#ff613a','Kuumat halkeamat ponnauttavat ilmaan','Hot vents launch you']
 ]
 // Each course has an authored section sequence. Uppercase sections are longer climbs or descents.
+worlds.push(['Mustapurje','Black Sail','#292755','#de6470','#ffd28b','#704566','#462451','#1a263b','#ffcf59','Hyppää kultasolmulle ja kallista ilmassa. Liu’u kaasulla.','Jump to the gold knot and lean in the air. Use throttle to slide.'])
 const tracks=[
 'Ensipolku|First trail|abaca','Tuplamäki|Double rise|abbcad','Puronpohja|Creek bed|acUcbD','Sahalaita|Sawtooth|adaedad','Hirvenloikka|Moose leap|abfcagb','Kallioselkä|Rock ridge|UadgbDac','Käpylaakso|Pine valley|cebbceda','Tukkijoki|Log river|dbdUeeDab','Kotkanpesä|Eagle nest|UUgdDfDcb','Karhunkierros|Bear loop|agUdbfDcegfa',
 'Dyynit|Dunes|bcbcbaga','Keidas|Oasis|DcaUfeag','Kuiva uoma|Dry wash|UgeDcfdb','Punainen sola|Red pass|dbfUfDceb','Käärmetie|Sidewinder|edgedgeab','Kaksoiskaari|Twin arches|bgcgUfgDa','Suolatasanko|Salt flats|DdefUgcadf','Kivivyöry|Rockslide|UdhDdfacgb','Kanjoni|Canyon|DDcfUgUbhg','Hiekkamyrsky|Sandstorm|fgUedhDgcbhfa',
@@ -811,6 +812,7 @@ const tracks=[
 'Ensilumi|First snow|acaUfgDdeh','Jääjärvi|Ice lake|DeagcUhbgd','Lumilipat|Cornices|UhbfDdehgc','Kuurapolku|Frost trail|bgdhcUegDfa','Sininen jää|Blue ice|edhebafgchd','Vyöry|Avalanche|UUhhDfDgcbe','Railo|Crevasse|cghDDfeUhaU','Jääputous|Icefall|UfgDhdgbhceg','Napatuuli|Polar wind|dgheUbgDhfhe','Valkoinen huippu|White summit|UgUfhdeDgbDhecgf',
 'Hiillos|Embers|abghefdchbg','Tuhkasade|Ashfall|gDedhcUfhbge','Kraatteri|Crater|DDhgcbUdefUh','Kuumat lähteet|Hot springs|dhfcghebhgfa','Magmavirta|Magma flow|UhhDgeghcdefg','Laavaputki|Lava tube|DhdghUefbghcf','Palava silta|Burning bridge|UefhbgDhdcegfh','Tulilinja|Fire line|fhUdhgeDfhgbce','Viimeinen nousu|Last ascent|UUghdebghDfDfhg','Painovoiman loppu|Gravity’s end|dhgUfhegbDhcUfgDheg']
 .map(s=>s.split('|'))
+tracks.push(['Keulakuva','Figurehead'],['Tykkikansi','Gun Deck'],['Puosun loikka','Bosun’s Leap'],['Ensimmäinen solmu','First Knot'],['Kultalasti','Gold Cargo'],['Prikantiini','Brigantine'],['Korpinpesä','Crow’s Nest'],['Myrskyrintama','Squall Line'],['Kaksoissolmu','Double Knot'],['Kapteenin koitos','Captain’s Trial'])
 const fleet=[
  ['Rookie 50','#ff5220',0,58,.93,1,1,1,1,1,'Tasainen yleismopo, maltillinen huippunopeus','Predictable all-rounder with modest top speed',405,680],
  ['Hornet 85','#ffcb20',650,54,.91,1.15,.86,1.09,.98,1,'Kevyt ja ketterä käännöksissä, hitain suorilla','Light and nimble in turns, slowest on straights',364,690],
@@ -842,7 +844,7 @@ const unlocks=[0,5,14,24,34]
 const medals=()=>tracks.reduce((n,_,i)=>n+Number(cleared(i)),0)
 let wanted=db.last,rideStats
 const games=[
- ['Ura','Career','50 rataa · autotalli ja palkinnot','50 tracks · garage and rewards'],
+ ['Ura','Career','60 rataa · autotalli ja palkinnot','60 tracks · garage and rewards'],
  ['Aika-ajo','Time Attack','Oma ennätys vastassa · ei palautuksia','Race your best · no recovery'],
  ['Temppukisa','Freestyle','60 s · laske voltit ja ilmalennot renkaille','60 s · land flips and airtime on your wheels'],
  ['Loputon nousu','Endless','Uusia tasoja kunnes kaadut','Keep climbing until you crash'],
@@ -852,12 +854,13 @@ const games=[
 const badges=[
  ['Ensimmäinen maali','First finish'],['Kaikki kolikot','All coins'],['Kultahammas','Gear hunter'],['Ennätysvauhti','Beat the target'],
  ['Täysi voltti','Full flip'],['Reunalla','Edge rider'],['Mekaanikko','First upgrade'],['Mopokeräilijä','Own five bikes'],
- ['Sisu · 100 kaatumista','Grit · 100 crashes'],['Päivän rata','Daily finisher'],['Kolme yhdellä elämällä','Three on one life'],['Kaikki 50','All 50 tracks'],['Kenguru · 5 hyppyä','Kangaroo · 5 jumps'],['Keulija · 100 m','Wheelie · 100 m'],['Kolmoisvoltti','Triple flip'],['Periksi ei anneta · 100 yritystä samalla radalla','Never give up · 100 attempts on one track']]
+ ['Sisu · 100 kaatumista','Grit · 100 crashes'],['Päivän rata','Daily finisher'],['Kolme yhdellä elämällä','Three on one life'],['50 maalia','50 finishes tracks'],['Kenguru · 5 hyppyä','Kangaroo · 5 jumps'],['Keulija · 100 m','Wheelie · 100 m'],['Kolmoisvoltti','Triple flip'],['Periksi ei anneta · 100 yritystä samalla radalla','Never give up · 100 attempts on one track']]
+badges.push(['Kapteeni · kaikki 60','Captain · all 60'])
 let jumps=0,wheelie=0,game=0,ride=0,frames=[],phantom=null,lastSample=0,runClock=0,points=0,airAngle=null,streak=0,day='',recordText='',notice='',noticeUntil=0,freeStart=0
 let hasCareer=!!(db.started||medals()||db.cash||Object.keys(db.owned).length>1||db.owned[0].some(Boolean))
 function prepare(){
  db.awards??={};db.high??={};db.slot??='first'
- for(const [i,test] of [[0,medals()],[1,Object.values(db.records).some(r=>r.all)],[2,Object.values(db.records).some(r=>r.gear)],[3,Object.values(db.records).some(r=>r.fast)],[6,Object.values(db.owned).flat().some(Boolean)],[7,Object.keys(db.owned).length===5],[11,medals()===50]])if(test)db.awards[i]=true
+ for(const [i,test] of [[0,medals()],[1,Object.values(db.records).some(r=>r.all)],[2,Object.values(db.records).some(r=>r.gear)],[3,Object.values(db.records).some(r=>r.fast)],[6,Object.values(db.owned).flat().some(Boolean)],[7,Object.keys(db.owned).length===5],[11,medals()>=50],[16,medals()===60]])if(test)db.awards[i]=true
 }
 prepare()
 function award(i){
@@ -904,6 +907,7 @@ const trackGrades=[
  [2,2,2,2,2,3,3,3,3,3],
  [2,2,2,2,3,3,3,3,3,3]
 ].flat()
+trackGrades.push(2,2,2,2,2,3,3,3,3,3)
 function gradeTag(i){
  const g=trackGrades[i]
  const label=(en?['Beginner','Intermediate','Professional']:['Aloittelija','Keskitaso','Ammattilainen'])[g-1]
@@ -995,6 +999,55 @@ function openWorld(z){return !z||count(z-1)>=8}
 function available(i){return openWorld(Math.floor(i/10))&&(i%10===0||cleared(i-1))}
 // Each symbol describes a jump, landing or switchback in the riding direction.
 // A easy, B gap, C high, D drop, S spring, T turn, N narrow, H precision.
+let lines=[],slide=null
+const roll=()=>zone===5?(.017+.002*(level%10))*sin(time*1.52)+.006*sin(time*2.7):0
+function seaDeck(p){
+ const ramp=t=>min(1,max(0,t))
+ return 175*ramp((p-620)/200)-248*ramp((p-worldRight+660)/310)
+}
+function rigging(){
+ lines=[];slide=null
+ if(zone!==5)return
+ for(let i=1;i<decks.length;i++){
+  const s=decks[i],prev=decks[i-1]
+  if(s.code!=='R')continue
+  const l=prev.r+45,r=s.l-100
+  lines.push({l,r,h:surface(prev,prev.r)-125,i,done:false})
+ }
+}
+function ropeY(b,p){return b.h+22*sin(PI*(p-b.l)/(b.r-b.l))}
+function sailStep(){
+ const b=lines.find(q=>!q.done)
+ if(!b)return false
+ if(!slide){
+  if(x>b.r-115){x=b.r-115;v=min(0,v)}
+  if(!b.launched||!flight||stage!==b.i-1||!(keys.a||keys.d))return false
+  const wheel=wheels[keys.a?1:0],p=x+axle(wheel.side)
+  if(p<b.l-33||p>b.l+165||Math.abs(wheel.z+32-b.h)>68)return false
+  b.launched=false;slide={wheel,p:max(p,b.l),age:0}
+  cling=coastDeck=null;charge=0
+ }
+ const t=slide
+ t.age+=dt
+ const target=-Math.sign(t.wheel.side)*1.27*min(1,(b.r-t.p)/140)
+ const blend=min(1,t.age*6)
+ a+=Math.atan2(sin(target-a),cos(target-a))*.16
+ v=max(0,min(345,v+(keys.s?-1400:keys.w?720:-140)*dt))
+ t.p=min(b.r,t.p+v*dt)
+ const h=ropeY(b,t.p)-32
+ x=t.p-axle(t.wheel.side);y=h-t.wheel.side*sin(a)-46*cos(a)
+ for(const q of wheels){q.z=h+(q.side-t.wheel.side)*sin(a);q.s=0}
+ u=w=0;previousContact=1;tickVariant(1)
+ for(const q of coins)if(Math.hypot(x-q[0],y-q[1])<65){coins.delete(q);effect(6,.3)}
+ if(t.p>=b.r&&blend===1){
+  b.done=true;slide=null
+  v=max(v,375);u=-235;w=-a*3
+  for(const q of wheels)q.s=u+w*axle(q.side)
+  previousContact=0
+ }
+ return true
+}
+
 const layouts=[
 'ABC ADBA BCNA CATDB ASBNC BNADAC ACTANBA ANCSTBD BTANCNTB ANCSTBANTC',
 'CBA BANB ACDBA BATCB BSANDB CACTAB BDNSTBA ACNTDBCN ABTSCNDTB BASDCTNABTC',
@@ -1002,6 +1055,7 @@ const layouts=[
 'ABA BSAC CBAND ABTCA ABNDSB ASTCNAB NBTCSBA BHCATNDA BTASNHBCD HACTBNSATNC',
 'BCAD ATBNC BNSCA CANTDB BNSAHCT CNSTBDA HBTNSABC TNBCSADHT HCANTDBNSC ABHCTSNDATHC'
 ].flatMap(row=>row.split(' '))
+layouts.push('AAD','ABDA','ASDA','ARA','BADRA','ARDAA','CSADRA','ABRDSA','ARADRA','BARDASRA')
 let decks=[],loot=[],gearY,finishY,stage,camY,cling,combo,boostDelay,previousContact,flight,worldLeft,worldRight
 // Cache the road and the swept tire envelope in world pixels.
 function sculpt(s,j,difficulty,route){
@@ -1037,22 +1091,22 @@ function tireFloor(s,p){
 function build(){
  zone=Math.floor(level/10);palette=worlds[zone];ride=netRace?netRace.bike:game===6?0:db.bike;bike=fleet[ride];up=netRace?netRace.setup:game===6?Array(10).fill(0):db.owned[ride];rideStats=performanceStats(ride,up);mass=rideStats.weight
  if(game===7)return customBuild()
- const rank=level%10,hard=rank+zone*.65
- const difficulty=game===4||game===2||game===3?0:zone*(.75+rank/28)
+ const rank=level%10,hard=zone===5?rank*.66:rank+zone*.65
+ const difficulty=zone===5?rank*.13:game===4||game===2||game===3?0:zone*(.75+rank/28)
  const route=game===3?'AABA':game===4?'ABSCATN':game===2?'ASASAA':layouts[level]
  decks=[{l:-140,r:620,y:0,d:1,code:'0'}];loot=[[205,-80],[420,-81]]
  let d=1,dist=0
  for(let j=0;j<route.length;j++){
   const prev=decks[j],code=route[j],turning=code==='T'
-  const rise={A:83,B:95,C:132,D:-75,S:184,T:zone===0?139:161,N:110,H:151}[code]+hard*1.7+difficulty*({C:5,H:4,A:3}[code]||0)
-  const gap={A:12,B:91,C:28,D:136,S:94,T:20,N:54,H:55}[code]+hard*3+difficulty*({B:32,A:14,D:14,N:8}[code]||0)
-  const width=(code==='N'?335:code==='H'?330:code==='A'?620:515)-hard*6+difficulty*({A:70,B:60,N:1,H:3}[code]||0)+((level*17+j*31)%65)
+  const rise=code==="R"?28:{A:83,B:95,C:132,D:-75,S:184,T:zone===0?139:161,N:110,H:151}[code]+hard*1.7+difficulty*({C:5,H:4,A:3}[code]||0)
+  const gap=code==="R"?800+18*rank:{A:12,B:91,C:28,D:136,S:94,T:20,N:54,H:55}[code]+hard*3+difficulty*({B:32,A:14,D:14,N:8}[code]||0)
+  const width=code==="R"?765:(code==='N'?335:code==='H'?330:code==='A'?620:515)-hard*6+difficulty*({A:70,B:60,N:1,H:3}[code]||0)+((level*17+j*31)%65)
   const edge=d===1?prev.r:prev.l
   if(turning)d=-d
   const entry=edge+d*gap,exit=entry+d*width
   const deck={l:min(entry,exit),r:max(entry,exit),y:surface(prev,edge)-rise,d,code,shape:(level*3+j*5+Math.floor(level/3))%8}
-  sculpt(deck,j,hard,route)
-  if(j===1&&level%3===2&&code!=='T'&&route[j+1]!=='T')deck.lift=true
+  if(zone===5&&(code==="R"||route[j+1]==="R"))deck.shape=0;sculpt(deck,j,hard,route)
+  if(zone!==5&&j===1&&level%3===2&&code!=='T'&&route[j+1]!=='T')deck.lift=true
   if(code==='S')prev.pad=edge-d*86
   prev.next=d;prev.target=entry;prev.take=edge
   decks.push(deck)
@@ -1066,7 +1120,7 @@ function build(){
  total=loot.length;goal=game<=1?limits(level).silver:Math.ceil(dist/265+route.length*1.6+4)
  worldLeft=min(...decks.map(s=>s.l))-200;worldRight=max(...decks.map(s=>s.r))+200
 }
-function ground(p){if(game===7)return customGround(p);return p<620?(p>145&&p<475?-(9+level%5*4)*(1-cos((p-145)*2*PI/330)):0):Math.min(1,(p-620)/340)*128+18*(1-cos(max(0,p-620)/85))}
+function ground(p){if(zone===5)return seaDeck(p);if(game===7)return customGround(p);return p<620?(p>145&&p<475?-(9+level%5*4)*(1-cos((p-145)*2*PI/330)):0):Math.min(1,(p-620)/340)*128+18*(1-cos(max(0,p-620)/85))}
 function special(p){return zone>0&&stage>0&&Math.abs(p-(decks[stage].l+decks[stage].r)/2)<90}
 function support(px,z){
  let floor=limit(px,30),on=0
@@ -1152,9 +1206,9 @@ function finish(){
  db.cash+=reward
  db.records[level]={...prev,medal:max(earnedRank(level,prev),rankFor(level,time)),best:min(prev.best||Infinity,time),all:all||!!prev.all,fast:fast||!!prev.fast,gear:gear||!!prev.gear}
  newFlex=!hasFlex(level,prev)&&hasFlex(level,record(level))
- if(medals()===50)award(11)
+ if(medals()===50)award(11);if(medals()===60)award(16)
  delete db.activeTrack
- db.last=max(db.last,level<49&&available(level+1)?level+1:level)
+ db.last=max(db.last,level<59&&available(level+1)?level+1:level)
  save()
 }
 // Gold and silver seconds per course, based on simulated runs with available bikes.
@@ -1165,6 +1219,7 @@ const medalTimes=[
 [6.4, 6.8],[7.9, 8.4],[9.0, 9.6],[11.1, 11.7],[11.8, 12.5],[14.9, 15.7],[15.9, 16.8],[16.8, 17.8],[17.9, 18.9],[23.9, 25.3],
 [8.2, 8.7],[11.0, 11.6],[9.9, 10.4],[12.5, 13.2],[17.4, 18.3],[15.5, 16.3],[16.8, 17.7],[23.3, 24.6],[19.7, 20.8],[27.9, 29.4],
 ]
+medalTimes.push(...[9,12,12,11,16,16,20,20,24,29].map(t=>[t,t*1.25]))
 function limits(i){const [gold,silver]=medalTimes[i];return {gold,silver}}
 function rankFor(i,t){
  if(t==null)return 0
@@ -1211,7 +1266,7 @@ function starCard(){
 const btn=(action,title,cls='',disabled=false)=>'<button class="'+cls+'" onclick="'+action+'" '+(disabled?'disabled':'')+'>'+title+'</button>'
 function careerTrack(){
  const i=db.activeTrack
- return Number.isInteger(i)&&i>=0&&i<50&&available(i)?i:db.last
+ return Number.isInteger(i)&&i>=0&&i<60&&available(i)?i:db.last
 }
 const finishes=[
  ['Tehdas','Factory'],
@@ -1361,11 +1416,11 @@ function show(mode){
   if(netRace)html+='<h2>'+safeNet(netRace.custom?.name||netRace.rival||tr('Kilpailu','Event'))+' · '+fleet[ride][0]+'</h2>'
   else if(game===7)html+='<h2 id="courseName"></h2>'+btn("show('editor')",tr('← Takaisin editoriin','← Back to editor'),'gas')
   else if(game)html+='<h2>'+word(games[game])+' · '+recordText+'</h2>'
-  if(game===5&&state==='win'&&level<49)html+=btn('start('+(level+1)+',false,5)',tr('Seuraava','Next'),'gas')
+  if(game===5&&state==='win'&&level<59)html+=btn('start('+(level+1)+',false,5)',tr('Seuraava','Next'),'gas')
   if(mode==='result'&&!game){
    fleet.forEach((f,j)=>{if(j&&!db.owned[j]&&medals()===unlocks[j])html+='<p>✓ '+f[0]+tr(' ostettavissa autotallista',' available in the garage')+'</p>'})
-   if(count(zone)>=8&&zone<4)html+='<p>✓ '+word(worlds[zone+1])+' '+tr('avoinna','unlocked')+'</p>'
-   wanted=min(level+1,49);if(level<49)html+=btn('start('+(level+1)+')',tr('Seuraava','Next')+' →','gas')
+   if(count(zone)>=8&&zone<5)html+='<p>✓ '+word(worlds[zone+1])+' '+tr('avoinna','unlocked')+'</p>'
+   wanted=min(level+1,59);if(level<59)html+=btn('start('+(level+1)+')',tr('Seuraava','Next')+' →','gas')
   }
   if(mode==='result'&&state==='win')html+=netResult()
   if(mode==='pause')html+=btn("show('')",tr('Jatka','Resume'),'gas')
@@ -1496,7 +1551,7 @@ function machinery(){
 }
 function reset(inRace=true){
  coastDeck=null
- again.hidden=true;clearDrive();if(game===7)customBuild()
+ again.hidden=true;clearDrive();if(game===7)customBuild();rigging()
  checkpoint=steady=0;sparks=[];resetMode(inRace)
  dir=1;look=.34;x=v=u=a=w=charge=lean=time=0;y=-78;state=''
  wheels=[-bike[3],bike[3]].map(side=>({side,z:-32.1,s:0}))
@@ -1514,6 +1569,55 @@ function performanceStats(id,levels){
  const b=fleet[id],u=levels||Array(10).fill(0),weight=b[6]-.021*u[2]
  return {weight,cap:b[12]+26*u[0],jump:b[13]*(1+.016*u[4])/Math.pow(weight,.24),handling:b[5]*(1+.054*u[8])/weight}
 }
+let lines=[],slide=null
+const roll=()=>zone===5?(.017+.002*(level%10))*sin(time*1.52)+.006*sin(time*2.7):0
+function seaDeck(p){
+ const ramp=t=>min(1,max(0,t))
+ return 175*ramp((p-620)/200)-248*ramp((p-worldRight+660)/310)
+}
+function rigging(){
+ lines=[];slide=null
+ if(zone!==5)return
+ for(let i=1;i<decks.length;i++){
+  const s=decks[i],prev=decks[i-1]
+  if(s.code!=='R')continue
+  const l=prev.r+45,r=s.l-100
+  lines.push({l,r,h:surface(prev,prev.r)-125,i,done:false})
+ }
+}
+function ropeY(b,p){return b.h+22*sin(PI*(p-b.l)/(b.r-b.l))}
+function sailStep(){
+ const b=lines.find(q=>!q.done)
+ if(!b)return false
+ if(!slide){
+  if(x>b.r-115){x=b.r-115;v=min(0,v)}
+  if(!b.launched||!flight||stage!==b.i-1||!(keys.a||keys.d))return false
+  const wheel=wheels[keys.a?1:0],p=x+axle(wheel.side)
+  if(p<b.l-33||p>b.l+165||Math.abs(wheel.z+32-b.h)>68)return false
+  b.launched=false;slide={wheel,p:max(p,b.l),age:0}
+  cling=coastDeck=null;charge=0
+ }
+ const t=slide
+ t.age+=dt
+ const target=-Math.sign(t.wheel.side)*1.27*min(1,(b.r-t.p)/140)
+ const blend=min(1,t.age*6)
+ a+=Math.atan2(sin(target-a),cos(target-a))*.16
+ v=max(0,min(345,v+(keys.s?-1400:keys.w?720:-140)*dt))
+ t.p=min(b.r,t.p+v*dt)
+ const h=ropeY(b,t.p)-32
+ x=t.p-axle(t.wheel.side);y=h-t.wheel.side*sin(a)-46*cos(a)
+ for(const q of wheels){q.z=h+(q.side-t.wheel.side)*sin(a);q.s=0}
+ u=w=0;previousContact=1;tickVariant(1)
+ for(const q of coins)if(Math.hypot(x-q[0],y-q[1])<65){coins.delete(q);effect(6,.3)}
+ if(t.p>=b.r&&blend===1){
+  b.done=true;slide=null
+  v=max(v,375);u=-235;w=-a*3
+  for(const q of wheels)q.s=u+w*axle(q.side)
+  previousContact=0
+ }
+ return true
+}
+
 const layouts=[
 'ABC ADBA BCNA CATDB ASBNC BNADAC ACTANBA ANCSTBD BTANCNTB ANCSTBANTC',
 'CBA BANB ACDBA BATCB BSANDB CACTAB BDNSTBA ACNTDBCN ABTSCNDTB BASDCTNABTC',
@@ -1521,6 +1625,7 @@ const layouts=[
 'ABA BSAC CBAND ABTCA ABNDSB ASTCNAB NBTCSBA BHCATNDA BTASNHBCD HACTBNSATNC',
 'BCAD ATBNC BNSCA CANTDB BNSAHCT CNSTBDA HBTNSABC TNBCSADHT HCANTDBNSC ABHCTSNDATHC'
 ].flatMap(row=>row.split(' '))
+layouts.push('AAD','ABDA','ASDA','ARA','BADRA','ARDAA','CSADRA','ABRDSA','ARADRA','BARDASRA')
 let decks=[],loot=[],gearY,finishY,stage,camY,cling,combo,boostDelay,previousContact,flight,worldLeft,worldRight
 // Cache the road and the swept tire envelope in world pixels.
 function sculpt(s,j,difficulty,route){
@@ -1556,22 +1661,22 @@ function tireFloor(s,p){
 function build(){
  zone=Math.floor(level/10);palette=worlds[zone];ride=game===6?0:db.bike;bike=fleet[ride];up=game===6?Array(10).fill(0):db.owned[ride];rideStats=performanceStats(ride,up);mass=rideStats.weight
  if(game===7)return customBuild()
- const rank=level%10,hard=rank+zone*.65
- const difficulty=game===4||game===2||game===3?0:zone*(.75+rank/28)
+ const rank=level%10,hard=zone===5?rank*.66:rank+zone*.65
+ const difficulty=zone===5?rank*.13:game===4||game===2||game===3?0:zone*(.75+rank/28)
  const route=game===3?'AABA':game===4?'ABSCATN':game===2?'ASASAA':layouts[level]
  decks=[{l:-140,r:620,y:0,d:1,code:'0'}];loot=[[205,-80],[420,-81]]
  let d=1,dist=0
  for(let j=0;j<route.length;j++){
   const prev=decks[j],code=route[j],turning=code==='T'
-  const rise={A:83,B:95,C:132,D:-75,S:184,T:zone===0?139:161,N:110,H:151}[code]+hard*1.7+difficulty*({C:5,H:4,A:3}[code]||0)
-  const gap={A:12,B:91,C:28,D:136,S:94,T:20,N:54,H:55}[code]+hard*3+difficulty*({B:32,A:14,D:14,N:8}[code]||0)
-  const width=(code==='N'?335:code==='H'?330:code==='A'?620:515)-hard*6+difficulty*({A:70,B:60,N:1,H:3}[code]||0)+((level*17+j*31)%65)
+  const rise=code==="R"?28:{A:83,B:95,C:132,D:-75,S:184,T:zone===0?139:161,N:110,H:151}[code]+hard*1.7+difficulty*({C:5,H:4,A:3}[code]||0)
+  const gap=code==="R"?800+18*rank:{A:12,B:91,C:28,D:136,S:94,T:20,N:54,H:55}[code]+hard*3+difficulty*({B:32,A:14,D:14,N:8}[code]||0)
+  const width=code==="R"?765:(code==='N'?335:code==='H'?330:code==='A'?620:515)-hard*6+difficulty*({A:70,B:60,N:1,H:3}[code]||0)+((level*17+j*31)%65)
   const edge=d===1?prev.r:prev.l
   if(turning)d=-d
   const entry=edge+d*gap,exit=entry+d*width
   const deck={l:min(entry,exit),r:max(entry,exit),y:surface(prev,edge)-rise,d,code,shape:(level*3+j*5+Math.floor(level/3))%8}
-  sculpt(deck,j,hard,route)
-  if(j===1&&level%3===2&&code!=='T'&&route[j+1]!=='T')deck.lift=true
+  if(zone===5&&(code==="R"||route[j+1]==="R"))deck.shape=0;sculpt(deck,j,hard,route)
+  if(zone!==5&&j===1&&level%3===2&&code!=='T'&&route[j+1]!=='T')deck.lift=true
   if(code==='S')prev.pad=edge-d*86
   prev.next=d;prev.target=entry;prev.take=edge
   decks.push(deck)
@@ -1585,7 +1690,7 @@ function build(){
  total=loot.length;goal=game<=1?limits(level).silver:Math.ceil(dist/265+route.length*1.6+4)
  worldLeft=min(...decks.map(s=>s.l))-200;worldRight=max(...decks.map(s=>s.r))+200
 }
-function ground(p){if(game===7)return customGround(p);return p<620?(p>145&&p<475?-(9+level%5*4)*(1-cos((p-145)*2*PI/330)):0):Math.min(1,(p-620)/340)*128+18*(1-cos(max(0,p-620)/85))}
+function ground(p){if(zone===5)return seaDeck(p);if(game===7)return customGround(p);return p<620?(p>145&&p<475?-(9+level%5*4)*(1-cos((p-145)*2*PI/330)):0):Math.min(1,(p-620)/340)*128+18*(1-cos(max(0,p-620)/85))}
 function special(p){return zone>0&&stage>0&&Math.abs(p-(decks[stage].l+decks[stage].r)/2)<90}
 function support(px,z){
  let floor=limit(px,30),on=0
@@ -1652,6 +1757,7 @@ function step(){
  const tilt=.95*((keys.d||0)-(keys.a||0))
  lean+=(tilt-lean)*.095
  if(v||keys.w||keys.e||tilt||time)time+=dt
+ if(zone===5){v+=dt*1150*sin(roll());if(sailStep())return}
  const grav=(practice?+gravity.value:1150)*rollGravity()
  const patch=special(x),grip=bike[9]+.023*up[6],oldHead=helmet()
  let force=grav,torque=tilt*(previousContact?62:34)*rideStats.handling,contact=0,slope=0,held=null
@@ -1688,6 +1794,7 @@ function step(){
  const release=!keys.e&&charge>.03&&(contact||flight<.08)
  if(pad||release){
   coastDeck=null
+  if(release&&zone===5)for(const b of lines)b.launched=stage===b.i-1;
   if(release&&++jumps>=5)award(12)
   const kick=pad?838:(215+charge*(rideStats.jump-215))+(combo?68:0)
   u=-kick;for(const tire of wheels)tire.s=-kick
@@ -1721,6 +1828,7 @@ function step(){
   y=max(rest-36,min(rest+22,y));v=keys.w?dir*86:0
   if(contact===2)cling=null
  }
+ if(zone===5){const gate=lines.find(b=>!b.done);if(gate&&x>gate.r-115){x=gate.r-115;v=min(v,0)}}
  const left=worldLeft+30-min(...wheels.map(t=>axle(t.side))),right=worldRight-30-max(...wheels.map(t=>axle(t.side)))
  if(x<left||x>right){x=max(left,min(right,x));v=0;cling=null}
  for(const wheel of wheels){
@@ -1742,7 +1850,7 @@ function step(){
  for(const p of coins)if(Math.hypot(x-p[0],y-p[1])<(p[2]?43:67)){coins.delete(p);burst(p[0],p[1],p[2]?'#62ffff':'#ffd350');effect(6,.36)}
  if(!gear&&Math.hypot(x-gearX,y-gearY)<46){gear=true;burst(gearX,gearY,'#ffe341');effect(6,.65)}
  if(game===2&&runClock>=60){state='win';highScore();return}
- if(![2,3,4].includes(game)&&stage===(game===7?flagIndex:decks.length-1)&&contact&&Math.abs(x-endX)<64&&Math.abs(y-finishY)<159)finish()
+ if(![2,3,4].includes(game)&&lines.every(b=>b.done)&&stage===(game===7?flagIndex:decks.length-1)&&contact&&Math.abs(x-endX)<64&&Math.abs(y-finishY)<159)finish()
 }
 
 if(course&&(!validTrack(course)||course.parts.some(p=>p.slice(1).some(n=>!Number.isInteger(n)))||!course.parts.some(p=>p[0]==='end')))return null
@@ -1765,7 +1873,7 @@ const safeNet=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const netButton=()=>btn('club()',tr('🏁 Kilpailut ja yhteisö','🏁 Races & community'))
 const netTime=n=>(n/1000).toFixed(3)+' s'
 const netLink=id=>'https://mikasepp.github.io/flex-riders/?v=0120#race='+id
-const netLevel=t=>t[0]==='w'?(Math.floor((+t.slice(1)+3)/7)*13+7)%50:+t.slice(1)%50
+const netLevel=t=>t[0]==='d'?+t.slice(1)%50:t[0]==='w'?(Math.floor((+t.slice(1)+3)/7)*13+7)%50:+t.slice(1)%60
 const netTitle=t=>t[0]==='c'?tr('Yhteisörata','Community track'):word(tracks[netLevel(t)])
 async function netCall(op,p={}){
  let data
@@ -1980,6 +2088,7 @@ function step(){
  const tilt=.95*((keys.d||0)-(keys.a||0))
  lean+=(tilt-lean)*.095
  if(v||keys.w||keys.e||tilt||time)time+=dt
+ if(zone===5){v+=dt*1150*sin(roll());if(sailStep())return}
  const grav=(practice?+gravity.value:1150)*rollGravity()
  const patch=special(x),grip=bike[9]+.023*up[6],oldHead=helmet()
  let force=grav,torque=tilt*(previousContact?62:34)*rideStats.handling,contact=0,slope=0,held=null
@@ -2016,6 +2125,7 @@ function step(){
  const release=!keys.e&&charge>.03&&(contact||flight<.08)
  if(pad||release){
   coastDeck=null
+  if(release&&zone===5)for(const b of lines)b.launched=stage===b.i-1;
   if(release&&++jumps>=5)award(12)
   const kick=pad?838:(215+charge*(rideStats.jump-215))+(combo?68:0)
   u=-kick;for(const tire of wheels)tire.s=-kick
@@ -2049,6 +2159,7 @@ function step(){
   y=max(rest-36,min(rest+22,y));v=keys.w?dir*86:0
   if(contact===2)cling=null
  }
+ if(zone===5){const gate=lines.find(b=>!b.done);if(gate&&x>gate.r-115){x=gate.r-115;v=min(v,0)}}
  const left=worldLeft+30-min(...wheels.map(t=>axle(t.side))),right=worldRight-30-max(...wheels.map(t=>axle(t.side)))
  if(x<left||x>right){x=max(left,min(right,x));v=0;cling=null}
  for(const wheel of wheels){
@@ -2070,7 +2181,7 @@ function step(){
  for(const p of coins)if(Math.hypot(x-p[0],y-p[1])<(p[2]?43:67)){coins.delete(p);burst(p[0],p[1],p[2]?'#62ffff':'#ffd350');effect(6,.36)}
  if(!gear&&Math.hypot(x-gearX,y-gearY)<46){gear=true;burst(gearX,gearY,'#ffe341');effect(6,.65)}
  if(game===2&&runClock>=60){state='win';highScore();return}
- if(![2,3,4].includes(game)&&stage===(game===7?flagIndex:decks.length-1)&&contact&&Math.abs(x-endX)<64&&Math.abs(y-finishY)<159)finish()
+ if(![2,3,4].includes(game)&&lines.every(b=>b.done)&&stage===(game===7?flagIndex:decks.length-1)&&contact&&Math.abs(x-endX)<64&&Math.abs(y-finishY)<159)finish()
 }
 function dot(X,Y,r,color){g.fillStyle=color;g.beginPath();g.arc(X,Y,r,0,7);g.fill()}
 function path(color,width,...pts){
@@ -2189,10 +2300,108 @@ function texture(id){
  for(let i=0;i<6500;i++){ctx.fillStyle=rand()<.5?'#ffffff1d':'#12062936';ctx.fillRect(rand()*256,rand()*96,rand()*3,1)}
  return patterns[id]=g.createPattern(tile,'repeat')
 }
+function ocean(W,H){
+ const horizon=H*.51
+ g.save()
+ for(let n=0;n<12;n++){
+  let p=((n*411-x*.07)%(W+410)+W+410)%(W+410)-120,h=H*(.15+.035*(n%7))
+  path('#ffe7bd38',0,p-130,h,p-56,h-6,p-26,h-18,p+24,h-15,p+50,h-5,p+118,h)
+  if(n%2)path('#52364e',2,p,h+38,p+9,h+41,p+16,h+48,p+22,h+42,p+34,h+40)
+ }
+ for(let j=0;j<3;j++){
+  const p=((W*(.18+j*.41)-x*.11)%(W+540)+W+540)%(W+540)-200
+  g.save();g.translate(p,horizon);g.scale(1+j*.35,1+j*.35)
+  path('#784860',0,-110,0,-72,-24,-48,-27,-25,-70,-8,-65,8,-95,30,-82,35,-52,70,-42,90,-18,135,0)
+  for(let k=0;k<3;k++){
+   let l=k*14+25,h=-46-k*6
+   path('#492e50',4,l,-30,l-6,h-28)
+   for(let d of [-1,1])path('#492e50',0,l-7,h-28,l-7+d*18,h-36,l-7+d*32,h-24,l-7+d*15,h-29)
+  }
+  g.restore()
+ }
+ let water=g.createLinearGradient(0,horizon,0,H)
+ water.addColorStop(0,'#52b2ad');water.addColorStop(.24,'#206780');water.addColorStop(1,'#111f40')
+ g.fillStyle=water;g.fillRect(0,horizon,W,H)
+ for(let j=0;j<180;j++){
+  const h=horizon+(j*71%(H*.49)),p=((j*317-x*.2+10*sin(time+j))%W+W)%W
+  path(Math.abs(p-W*.74)<(h-horizon)*.36+40?'#ffcd88b0':'#b2ffff45',2+j%3,p,h,p+12,h+2,p+22+j%31,h-1)
+ }
+ g.restore()
+}
+function shipHull(left,W,top,visible){
+ const lo=Math.floor((left-140)/20)*20,hi=left+W+140
+ g.save()
+ for(const s of visible){
+  const m=(s.r+s.l)/2,h=s.y,b=ground(m),peak=h-395
+  g.save();g.translate(m,0)
+  for(const d of [-1,1]){
+   path('#483147ab',4,0,peak+15,d*335,b,0,h-50,d*240,b)
+   for(let k=1;k<=8;k++)path('#613d4d90',2,d*240*k/9,h-50+(b-h+50)*k/9,d*335*k/9,peak+15+(b-peak-15)*k/9)
+  }
+  path('#452634',32,0,b,0,peak);path('#89503b',23,0,b,0,peak);path('#c88653',4,-7,b,-7,peak)
+  for(let p=peak+50;p<b;p+=97)path('#412737',9,-13,p,13,p)
+  const billow=16*sin(time*1.52+m)
+  for(let i=0;i<6;i++){
+   const L=-180+i*60
+   g.beginPath();g.moveTo(L,peak+105);g.lineTo(L+60,peak+105)
+   g.quadraticCurveTo(L+104+billow,peak+205,L+67,peak+303)
+   g.lineTo(L+5,peak+303);g.quadraticCurveTo(L+44+billow,peak+205,L,peak+105)
+   g.fillStyle=i%2?'#f8dbadd6':'#ffe6c3d6';g.fill()
+  }
+  path('#492839',13,-211,peak+104,211,peak+104)
+  path('#241e35',0,0,peak,72,peak-6,155,peak+billow,123,peak+34,151,peak+69+billow,65,peak+63,0,peak+74)
+  for(const d of [-1,1])path('#fff0c8',5,46,peak+31+d*18,101,peak+31-d*18)
+  dot(74,peak+28,17,'#fff0c8')
+  g.fillStyle='#fff0c8';g.fillRect(66,peak+36,16,12)
+  for(const d of [-1,1])dot(74+d*7,peak+29,4,ink)
+  g.restore()
+ }
+ for(let p=lo;p<hi;p+=20){
+  const h=ground(p),k=ground(p+20)
+  if(p%80===0)path('#532c34',10,p,h,p,h-61)
+  path('#663932',9,p,h-61,p+20,k-61)
+  path('#ef9c55',3,p,h-66,p+20,k-66)
+  path('#341f32',0,p-1,h,p+21,k,p+21,620,p-1,620)
+  for(let i=0;i<7;i++){
+   let q=i*27
+   path(i%2?'#81422e':'#995337',24,p,h+q+14,p+20,k+q+14)
+   path('#db8e50',2,p,h+q+5,p+20,k+q+5)
+   if((p/20+i)%8===0)path('#452333',3,p,h+q+3,p,h+q+25)
+  }
+  if(p%200===0){
+   dot(p,h+97,34,ink);dot(p,h+97,29,'#dd9242');dot(p,h+97,23,'#13223c');dot(p-5,h+91,13,'#364965')
+   path('#ffe690',3,p-15,h+92,p-8,h+84)
+  }
+ }
+ const rail=[]
+ for(let p=lo;p<=hi;p+=10)rail.push(p,ground(p))
+ path('#381e2b',16,...rail);path('#ffcd75',6,...rail)
+ for(const b of lines){
+  if(b.r<lo||b.l>hi)continue
+  const pts=[]
+  for(let p=b.l;p<b.r;p+=6)pts.push(p,ropeY(b,p))
+  pts.push(b.r,b.h)
+  path('#41203a',16,...pts);path(b.done?'#72ffd7':'#ffc246',10,...pts)
+  for(let p=b.l;p<b.r;p+=12){let h=ropeY(b,p);path('#fff5b4',4,p-3,h+4,p+3,h-4)}
+  for(const p of [b.l,b.r]){
+   path('#59313b',8,p,b.h,p,b.h-310)
+   dot(p,b.h,23,ink);dot(p,b.h,18,'#ffb631');dot(p,b.h,12,'#854831');dot(p,b.h,7,'#fff3b7')
+  }
+  if(!b.done&&!slide){
+   const p=b.r-20
+   path('#3c2438',19,p,b.h-160,p,ground(p))
+   for(let q=b.h-144;q<ground(p);q+=27)path('#ff6858',7,p-6,q,p+6,q+8)
+   dot(p,b.h+81,24,ink);path('#ffb952',8,p-13,b.h+81,p+13,b.h+81)
+  }
+ }
+ g.restore()
+}
+
 function scenery(W,H){
  const left=x-W*look,top=camY-H*.59
  const visible=decks.filter(s=>s.l<left+W+100&&s.r>left-100&&s.y<top+H+80)
- g.save();g.globalAlpha=.35
+ if(zone===5)shipHull(left,W,top,visible)
+ else {g.save();g.globalAlpha=.35
  for(const s of visible.slice().reverse()){
   if(!s.code||s.code==='0')continue
   const bottom=Math.min(ground(s.l)+30,top+H+80)
@@ -2219,7 +2428,7 @@ function scenery(W,H){
  const pts=[]
  for(let p=Math.floor(left-8);p<left+W+10;p+=4)pts.push(p,ground(p))
  path(texture(5),0,...pts,left+W+10,600,left-10,600)
- path(ink,16,...pts);path(palette[8],5,...pts)
+ path(ink,16,...pts);path(palette[8],5,...pts)}
  for(let j=0;j<decks.length;j++){
   const s=decks[j],{l,r}=s,h=surface(s,s.take??r)
   if(!visible.includes(s)||h<top-50)continue
@@ -2230,7 +2439,7 @@ function scenery(W,H){
    rail.push(r,surface(s,r))
    for(let i=rail.length-2;i>=0;i-=2)lower.push(rail[i],rail[i+1]+28)
    path(ink,0,...rail,...lower)
-   path(texture(zone),21,...rail.map((q,i)=>i%2?q+14:q))
+   path(texture(zone===5?0:zone),21,...rail.map((q,i)=>i%2?q+14:q))
    path(s.lift?'#66fff0':palette[8],5,...rail)
    if(s.lift){
     for(const p of [l+15,r-15]){
@@ -2242,10 +2451,11 @@ function scenery(W,H){
    for(let q=l+10;q<r;q+=39){
     const Y=surface(s,q)
     dot(q,Y+15,4,ink);dot(q,Y+14,2,ice)
+    if(zone===5&&Math.abs(q-(l+r)/2)<21)for(let k=-15;k<=15;k+=7)path('#e5b678',4,q+k-4,Y+3,q+k+4,Y+27)
     if(zone===0)path('#a5cb47',2,q-6,Y,q-9,Y-6,q-4,Y,q,Y-8)
     if(zone===3)path('#a3eaff',0,q,Y+26,q+6,Y+42,q+11,Y+26)
    }
-   if(zone)for(let q=(l+r)/2-80;q<(l+r)/2+90;q+=16){
+   if(zone&&zone!==5)for(let q=(l+r)/2-80;q<(l+r)/2+90;q+=16){
     let h=surface(s,q);path(palette[8],3,q,h+19,q+7*s.d,h+12,q,h+6)
    }
    g.restore()
@@ -2293,7 +2503,7 @@ function draw(){
  let sky=g.createLinearGradient(0,0,0,H*.75);sky.addColorStop(0,palette[2]);sky.addColorStop(.58,palette[3]);sky.addColorStop(1,palette[4]);g.fillStyle=sky;g.fillRect(0,0,W,H)
  for(let r of [0.18,.14,.105])dot(W*.74,H*.34,H*r,r>.11?'#ffebae22':'#fff2c0')
  g.scale(z,z);W/=z;H/=z
- for(let j=1;j<=3;j++){
+ if(zone===5)ocean(W,H);else for(let j=1;j<=3;j++){
   let col=palette[4+j]
   for(let n=Math.floor(x*j*.12/50)-7;n<(W+x*j*.12)/50+5;n++){
    let p=n*50-x*j*.12,h=H*(.37+j*.105)+sin(n*.66+j)*32
@@ -2319,7 +2529,7 @@ function draw(){
   dot(drift,height,1+i%3*.45,zone===3?'#ffffffb0':'#ffb84aa8')
  }
  camY+=(y-camY)*.18
- g.save();g.translate(W*look-x,H*.62-camY);g.lineCap='round'
+ g.save();g.translate(W*look,H*.62);if(zone===5){g.translate(0,9*sin(time*1.52));g.rotate(roll())}g.translate(-x,-camY);g.lineCap='round'
  scenery(W,H)
  if(game===7)drawItems()
  for(const q of sparks)dot(q.x,q.y,q.t*9,q.col)
@@ -2336,13 +2546,13 @@ function draw(){
  if(game===7)hud.value='● '+(total-coins.size)+'/'+total+' · '+time.toFixed(1)+' s'
  if(game===2)hud.value=points+' pts · '+Math.ceil(60-runClock)+' s'
  if(game===3)hud.value=word(games[3])+' · '+points
- if(game===5)hud.value='♥ 1 · '+streak+' / 50'
+ if(game===5)hud.value='♥ 1 · '+streak+' / 60'
  if(phantom&&!db.hideGhost)hud.value+='　◌ '+phantom.best.toFixed(2)
  if(charge||cling){
   g.fillStyle=ink;g.fillRect(W*.4,H*.16,W*.2,10)
   g.fillStyle=cling?'#54ffff':lime;g.fillRect(W*.4,H*.16,W*.2*(cling?1:charge),10)
  }
- msg.textContent=state==='crash'?crashHint():cling?tr('Reunaote','Edge hold'):time?'':(game===7?course.name:word(tracks[level]))+'  /  '+jumpHint()
+ msg.textContent=slide?tr('Köysiote · pidä kaasu pohjassa','Rope grip · hold throttle'):zone===5&&!state&&lines.some(b=>!b.done&&x>b.l-500&&x<b.r)?tr('Hyppää solmulle ja kallista ilmassa ← tai →','Jump to knot and lean in air ← or →'):state==='crash'?crashHint():cling?tr('Reunaote','Edge hold'):time?'':(game===7?course.name:word(tracks[level]))+'  /  '+jumpHint()
  if(performance.now()<noticeUntil&&!state)msg.textContent=notice
  if(state==='win'&&!menuMode){show('result');if(game===0)celebrate()}
 }
