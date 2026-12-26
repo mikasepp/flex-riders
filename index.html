@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.17</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Flex Riders • 0.8.18</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#142034;color:white;font:700 14px system-ui}canvas{position:absolute}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:7px}header{top:12px}footer{bottom:5%}b{font:italic 1000 clamp(15px,3vw,30px) Arial;letter-spacing:-1px}i{color:#daff42}span{flex:1}button,section,output{background:#10182def;border:1px solid #ffffff36;border-radius:12px;color:white;font:inherit;padding:11px}footer button{min-width:12vmin;height:15vmin;font-size:clamp(14px,3vmin,22px)}button:active,.gas{background:#daff42;color:#10182d}section{position:fixed;top:65px;right:3%;padding:20px}input{display:block;accent-color:#daff42;margin:10px 0 18px;width:210px}aside{position:fixed;top:23%;width:100%;text-align:center;text-shadow:0 2px 6px #10182d;font-size:clamp(14px,2.4vw,25px);pointer-events:none} @media(max-width:550px){button,output{padding:7px;font-size:11px}footer{gap:3px}b{width:53px}}
 [hidden],.menu header,.menu footer,.menu aside{display:none!important}
@@ -25,6 +25,7 @@ p{color:#bfcee5;font-weight:500;line-height:1.55}
 .menu #again,.desktop footer div{display:none!important}
 .phone footer,.tablet footer{display:flex;pointer-events:none;bottom:max(15px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));justify-content:space-between}
 footer div{display:grid;grid-template-columns:repeat(2,var(--pad));align-items:end;gap:8px}
+footer,footer *,header button,#again{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 footer button{pointer-events:auto;font:800 16px system-ui;min-width:0;width:var(--pad);height:var(--pad);padding:3px;border-radius:22%;background:#10182dcc;box-shadow:0 3px 0 #060d20;color:white;border:2px solid #ffffff80;-webkit-touch-callout:none}
 footer button.down{transform:translateY(3px);filter:brightness(1.3);box-shadow:none;background:#fff;color:#15233a}
 #jump{background:#58e8fc;color:#10243a}#stopper{background:#b12a40dc}
@@ -157,7 +158,7 @@ footer div{flex-shrink:0}
 const g=c.getContext('2d'),{sin,cos,min,max,PI}=Math,keys={},dt=1/120
 let dir=1,look=.34,en=false,x,y,v,u,a,w,lean,charge,state,time,coins,wheels
 const tr=(fi,eng)=>en?eng:fi
-const version='0.8.17'
+const version='0.8.18'
 const clips=[]
 let backgrounded=false
 function inactive(){return backgrounded||document.hidden}
@@ -706,7 +707,8 @@ onkeydown=e=>{
 onkeyup=e=>driveKey(key(e),0)
 onblur=()=>{Object.keys(keys).forEach(k=>keys[k]=0);if(!menuMode&&!state)show('pause')}
 for(const b of document.querySelectorAll('[data-k]')){
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);b.classList.add('down');driveKey(b.dataset.k,1)}
+ b.onselectstart=b.oncontextmenu=e=>e.preventDefault()
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('down');driveKey(b.dataset.k,1)}
  b.onpointercancel=b.onlostpointercapture=b.onpointerup=()=>{b.classList.remove('down');driveKey(b.dataset.k,0)}
 }
 const worlds=[
